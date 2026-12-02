@@ -70,8 +70,14 @@ class ConversationTableRequest(ConversationAnalyticsRequest):
     ] = pydantic.Field()
     """
     Specifies the fields by which data should be grouped. Each unique combination forms a row.
+    At most 3 fields.
     If multiple fields are provided, the result is grouped by their unique value combinations.
-    If empty, all data is aggregated into a single row. |
+    If empty, all data is aggregated into a single row.
+    A conversation with no value for a grouped field is left out of every row. The one
+    exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+    With several groupings, a conversation must have a value for every grouped field to be
+    counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+    few or no rows. Group by fewer fields, or filter, to count those conversations.
     Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
     """
 

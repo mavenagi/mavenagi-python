@@ -7,6 +7,7 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.charter_type import CharterType
 from ...commons.types.entity_id import EntityId
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, update_forward_refs
@@ -123,12 +124,33 @@ class CharterResponse(CharterBase):
 
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")] = pydantic.Field()
     """
-    The date and time this charter was created.
+    The date and time this version of the charter was created.
     """
 
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")] = pydantic.Field()
     """
-    The date and time this charter was last updated.
+    The date and time this version of the charter was last updated.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who created this version of the charter, as `createdAt` dates it. For the published
+    charter, that is who first created it. For a version staged in an agent variant, it is
+    who made the edit that staged it, including a re-stage caused by an edit to its parent
+    or a sibling's rank. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed this version of the charter, as `updatedAt` dates it. Each change made
+    outside an agent variant updates the published charter in place, except that neither
+    `updatedAt` nor this moves for a deletion or for a rank shift caused by a sibling's move.
+    A version staged in a variant keeps the author it was staged with, so this is the same
+    as `createdBy`. Absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

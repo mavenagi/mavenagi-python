@@ -5,6 +5,7 @@ import typing
 
 import httpx
 from .actions.client import ActionsClient, AsyncActionsClient
+from .agent_variants.client import AgentVariantsClient, AsyncAgentVariantsClient
 from .agents.client import AgentsClient, AsyncAgentsClient
 from .analytics.client import AnalyticsClient, AsyncAnalyticsClient
 from .app_directory.client import AppDirectoryClient, AsyncAppDirectoryClient
@@ -112,6 +113,7 @@ class MavenAGI:
             timeout=_defaulted_timeout,
         )
         self.actions = ActionsClient(client_wrapper=self._client_wrapper)
+        self.agent_variants = AgentVariantsClient(client_wrapper=self._client_wrapper)
         self.agents = AgentsClient(client_wrapper=self._client_wrapper)
         self.analytics = AnalyticsClient(client_wrapper=self._client_wrapper)
         self.app_directory = AppDirectoryClient(client_wrapper=self._client_wrapper)
@@ -217,6 +219,7 @@ class AsyncMavenAGI:
             timeout=_defaulted_timeout,
         )
         self.actions = AsyncActionsClient(client_wrapper=self._client_wrapper)
+        self.agent_variants = AsyncAgentVariantsClient(client_wrapper=self._client_wrapper)
         self.agents = AsyncAgentsClient(client_wrapper=self._client_wrapper)
         self.analytics = AsyncAnalyticsClient(client_wrapper=self._client_wrapper)
         self.app_directory = AsyncAppDirectoryClient(client_wrapper=self._client_wrapper)

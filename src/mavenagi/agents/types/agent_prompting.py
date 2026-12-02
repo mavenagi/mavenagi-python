@@ -48,7 +48,7 @@ class AgentPrompting(UniversalBaseModel):
     
     Shown in Agent Designer as "Content Safety Violation Message".
     
-    Omitted while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in `getVersionedEntityTypes`; read it through `getVersionedSettings`.
+    Omitted while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in `migrations.versionedEntityTypes`; read it through `getVersionedSettings`, naming an agent variant.
     """
 
     reject_questions_without_knowledge: typing_extensions.Annotated[

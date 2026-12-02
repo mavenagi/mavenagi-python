@@ -6,18 +6,28 @@ from .agent import Agent
 from .agent_environment import AgentEnvironment
 from .agent_field import AgentField
 from .agent_filter import AgentFilter
+from .agent_migrations import AgentMigrations
+from .agent_migrations_patch import AgentMigrationsPatch
 from .agent_prompting import AgentPrompting
+from .agent_setting_name import AgentSettingName
 from .agents_search_request import AgentsSearchRequest
 from .agents_search_response import AgentsSearchResponse
 from .create_agent_request import CreateAgentRequest
+from .versioned_agent_settings import VersionedAgentSettings
+from .versioned_entity_type_or_setting import VersionedEntityTypeOrSetting
 
 __all__ = [
     "Agent",
     "AgentEnvironment",
     "AgentField",
     "AgentFilter",
+    "AgentMigrations",
+    "AgentMigrationsPatch",
     "AgentPrompting",
+    "AgentSettingName",
     "AgentsSearchRequest",
     "AgentsSearchResponse",
     "CreateAgentRequest",
+    "VersionedAgentSettings",
+    "VersionedEntityTypeOrSetting",
 ]

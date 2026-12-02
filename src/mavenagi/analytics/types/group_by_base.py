@@ -9,7 +9,7 @@ from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 class GroupByBase(UniversalBaseModel):
     limit: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Limits the number of groups returned (defaults to 100 if omitted).
+    Limits the number of groups returned. Must be between 1 and 10,000; defaults to 100 if omitted.
     """
 
     if IS_PYDANTIC_V2:

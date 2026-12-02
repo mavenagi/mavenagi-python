@@ -76,6 +76,9 @@ class RawConversationClient:
 
         Conversations can not be modified using this API. If the conversation already exists then the existing conversation will be returned.
 
+        The conversation belongs to the calling app. Whether it is a simulation is fixed here, when it is created: pass
+        `simulationContext` to make it one.
+
         After initialization,
         - metadata can be changed using the `updateConversationMetadata` API.
         - messages can be added to the conversation with the `appendNewMessages` or `ask` APIs.
@@ -93,7 +96,8 @@ class RawConversationClient:
         simulation_context : typing.Optional[SimulationContext]
             Additional context used for simulation runs. When provided, this conversation will be treated as a simulation and
             may only be created by apps with the appropriate permission. Simulation conversations are excluded from normal
-            search results unless explicitly included via the `simulationFilter` field.
+            search results unless explicitly included via the `simulationFilter` field. It applies only when the conversation
+            is created: initializing an existing conversation with it does not turn that conversation into a simulation.
 
         subject : typing.Optional[str]
             The subject of the conversation
@@ -410,7 +414,7 @@ class RawConversationClient:
             The language to translate the conversation analysis into
 
         include_logic : typing.Optional[bool]
-            Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller.
+            Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. Its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -741,6 +745,16 @@ class RawConversationClient:
         Get an answer from Maven for a given user question. If the user question or its answer already exists,
         they will be reused and will not be updated. Messages do not allow modification once generated.
 
+        If no conversation with this ID exists for the calling app, `ask` creates one, and it is live, not a simulation:
+        its actions run against real systems. To test without acting on real systems, call `initialize` first with a
+        `simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses the calling app only, so
+        the ID of a conversation another app created starts a new conversation under the calling app rather than
+        continuing that one.
+
+        The response leaves out each message's `logic`. Its `summary` and `analysis` are calculated on a delay, so they
+        may not reflect this answer yet (for example `summary.matchedCharterIds` or `analysis.intelligentFieldValues`);
+        read them later with `get`.
+
         A closed conversation (`open` set to false) takes no new questions and returns a 400.
 
         Concurrency Behavior:
@@ -943,6 +957,12 @@ class RawConversationClient:
         Get an answer from Maven for a given user question with a streaming response. The response will be sent as a stream of events.
         The text portions of stream responses should be concatenated to form the full response text.
         Action and metadata events should overwrite past data and do not need concatenation.
+
+        If no conversation with this ID exists for the calling app, `askStream` creates one, and it is live, not a
+        simulation: its actions run against real systems. To test without acting on real systems, call `initialize`
+        first with a `simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses the calling
+        app only, so the ID of a conversation another app created starts a new conversation under the calling app rather
+        than continuing that one.
 
         If the user question or its answer already exists, they will be reused and will not be updated.
         Messages do not allow modification once generated.
@@ -2399,6 +2419,9 @@ class AsyncRawConversationClient:
 
         Conversations can not be modified using this API. If the conversation already exists then the existing conversation will be returned.
 
+        The conversation belongs to the calling app. Whether it is a simulation is fixed here, when it is created: pass
+        `simulationContext` to make it one.
+
         After initialization,
         - metadata can be changed using the `updateConversationMetadata` API.
         - messages can be added to the conversation with the `appendNewMessages` or `ask` APIs.
@@ -2416,7 +2439,8 @@ class AsyncRawConversationClient:
         simulation_context : typing.Optional[SimulationContext]
             Additional context used for simulation runs. When provided, this conversation will be treated as a simulation and
             may only be created by apps with the appropriate permission. Simulation conversations are excluded from normal
-            search results unless explicitly included via the `simulationFilter` field.
+            search results unless explicitly included via the `simulationFilter` field. It applies only when the conversation
+            is created: initializing an existing conversation with it does not turn that conversation into a simulation.
 
         subject : typing.Optional[str]
             The subject of the conversation
@@ -2733,7 +2757,7 @@ class AsyncRawConversationClient:
             The language to translate the conversation analysis into
 
         include_logic : typing.Optional[bool]
-            Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller.
+            Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. Its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -3064,6 +3088,16 @@ class AsyncRawConversationClient:
         Get an answer from Maven for a given user question. If the user question or its answer already exists,
         they will be reused and will not be updated. Messages do not allow modification once generated.
 
+        If no conversation with this ID exists for the calling app, `ask` creates one, and it is live, not a simulation:
+        its actions run against real systems. To test without acting on real systems, call `initialize` first with a
+        `simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses the calling app only, so
+        the ID of a conversation another app created starts a new conversation under the calling app rather than
+        continuing that one.
+
+        The response leaves out each message's `logic`. Its `summary` and `analysis` are calculated on a delay, so they
+        may not reflect this answer yet (for example `summary.matchedCharterIds` or `analysis.intelligentFieldValues`);
+        read them later with `get`.
+
         A closed conversation (`open` set to false) takes no new questions and returns a 400.
 
         Concurrency Behavior:
@@ -3266,6 +3300,12 @@ class AsyncRawConversationClient:
         Get an answer from Maven for a given user question with a streaming response. The response will be sent as a stream of events.
         The text portions of stream responses should be concatenated to form the full response text.
         Action and metadata events should overwrite past data and do not need concatenation.
+
+        If no conversation with this ID exists for the calling app, `askStream` creates one, and it is live, not a
+        simulation: its actions run against real systems. To test without acting on real systems, call `initialize`
+        first with a `simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses the calling
+        app only, so the ID of a conversation another app created starts a new conversation under the calling app rather
+        than continuing that one.
 
         If the user question or its answer already exists, they will be reused and will not be updated.
         Messages do not allow modification once generated.

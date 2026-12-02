@@ -7,10 +7,15 @@ from .types import (
     AgentEnvironment,
     AgentField,
     AgentFilter,
+    AgentMigrations,
+    AgentMigrationsPatch,
     AgentPrompting,
+    AgentSettingName,
     AgentsSearchRequest,
     AgentsSearchResponse,
     CreateAgentRequest,
+    VersionedAgentSettings,
+    VersionedEntityTypeOrSetting,
 )
 
 __all__ = [
@@ -18,8 +23,13 @@ __all__ = [
     "AgentEnvironment",
     "AgentField",
     "AgentFilter",
+    "AgentMigrations",
+    "AgentMigrationsPatch",
     "AgentPrompting",
+    "AgentSettingName",
     "AgentsSearchRequest",
     "AgentsSearchResponse",
     "CreateAgentRequest",
+    "VersionedAgentSettings",
+    "VersionedEntityTypeOrSetting",
 ]

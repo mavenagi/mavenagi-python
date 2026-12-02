@@ -5,6 +5,7 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.entity_id import EntityId
 from ...commons.types.llm_inclusion_status import LlmInclusionStatus
 from ...commons.types.scoped_entity import ScopedEntity
@@ -105,6 +106,20 @@ class KnowledgeDocumentSearchResponse(BaseKnowledgeDocument):
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")] = pydantic.Field()
     """
     The time at which this document was last modified.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who wrote this version of the document to Maven. Absent when no one was recorded. This is Maven's own record, not the source's `author`, so a document an app syncs on its own names the app.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed this version of the document in Maven, including Maven's own processing of it, such as indexing it for search. Absent when no one was recorded.
     """
 
     relevant_entities: typing_extensions.Annotated[

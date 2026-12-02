@@ -159,6 +159,31 @@ class RawAppDirectoryClient:
         """
         Gets an app and its installation status for the agent.
 
+        Before installing, read `installationInstructions` for what to gather and set up first, and
+        `settingsSchema` for the settings `install` takes.
+
+        Installing is often not the last step. Once the app is installed:
+
+        1. Follow `instructions`, the app's post-install steps, filled in for this agent. They can
+           name changes to make in the other system, such as a webhook to add.
+        2. Each `settingsSchema` entry of type `oauth`, including one nested in a `section`, needs a
+           person to sign in to the other system, which the API cannot do. Ask someone with access to
+           it to open the agent in Agent Designer, go to **Apps**, open this app and click
+           **Connect**. Its value sits at the same path in `settings` as the entry in the schema:
+           `settings.<key>`, or `settings.<section key>.<key>` inside a section. It is connected once
+           that value has an `accessToken` (returned redacted). `status.ok: false` means the
+           connection failed and needs **Reconnect**; a missing value means it was never connected.
+           Connecting re-runs the app's postInstall hook.
+        3. An app that imports knowledge creates knowledge bases under its own `appId`, often only
+           once its connection works. Find them with `knowledge.searchKnowledgeBases`, request body
+           `{"filter": {"appIds": [appId]}}`. Check each import with
+           `knowledge.listKnowledgeBaseVersions`: pass the returned `knowledgeBaseId.referenceId` as
+           `knowledgeBaseReferenceId` and the same `appId`. `IN_PROGRESS` is still running,
+           `SUCCEEDED` is done, `FAILED` needs a look, and `CANCELED` was stopped by a cancel request.
+           Both calls need `read:agents`, which a caller holding only app permissions lacks.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
         Parameters
         ----------
         app_id : str
@@ -251,9 +276,17 @@ class RawAppDirectoryClient:
         *,
         settings: typing.Optional[typing.Any] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> HttpResponse[None]:
+    ) -> HttpResponse[MarketplaceAppDetail]:
         """
-        Installs the app on the agent, or updates settings for an existing installation. Re-runs the postInstall lifecycle hook on each call.
+        Installs the app on the agent, or updates settings for an existing installation. Re-runs the
+        postInstall lifecycle hook on each call. Returns the app as `get` does once the install is
+        done, with its settings and post-install `instructions` filled in for the agent.
+
+        The app may not work yet. Finish its setup as `get` describes: follow `instructions`, hand
+        each `oauth` setting to a person to connect in Agent Designer, and check any knowledge
+        import.
+
+        <Note>**Required permission:** `install:apps`</Note>
 
         Parameters
         ----------
@@ -265,9 +298,28 @@ class RawAppDirectoryClient:
             The keys and accepted values are defined by the app itself: fetch the app with
             `get` and read its `settingsSchema`, where every entry carries a `key`, a `type`, and
             whether it is `required`. Values are merged into the installation's existing settings:
-            keys you omit keep their stored value, and the server does not currently reject an unknown
-            key or require an entry the schema marks `required`. Sending an empty object installs an
-            app that declares no settings.
+            keys you omit keep their stored value. The server does not currently reject an unknown key.
+
+            After the merge, the settings must satisfy the schema, or the request fails with a 400 and
+            nothing is saved. The error lists every problem as `<path>: <message>` (for example
+            `Invalid settings: apiKey: required; auth.region: Must be us or eu`), with each entry
+            named by its path (`apiKey`, `auth.region`, `rules[0].team`), so one corrected request
+            can fix them all. The checks are:
+
+            - Every entry marked `required` has a value. `null`, `""` and `[]` count as missing. An
+              entry you leave out that has a `defaultValue` counts as set, but sending it empty does
+              not. `oauth` and `image` entries are never required here, because they are set up
+              apart from this request.
+            - Every value matches each of its entry's `validations` patterns. The message is the
+              pattern's `errorMessage`. For an `array`, each item is checked. Patterns run with RE2
+              syntax, so one that uses a lookaround or a backreference is not checked here.
+            - A `jsonSchema` entry's value is valid against the entry's `jsonSchema`. A schema that
+              uses `pattern` or `patternProperties` anywhere is not checked here.
+            - A `oneOf` value's `type` names one of the entry's options. The message lists them.
+
+            Inside a `oneOf`, only the fields of the option its `type` selects are checked, and inside
+            a `complexarray` each item's fields are. Sending an empty object installs an app with no
+            required settings.
 
             Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
             no-op that keeps the stored value, so a settings object can be read, edited and written
@@ -283,11 +335,14 @@ class RawAppDirectoryClient:
             | `array` | list of strings |
             | `complexarray` | list of objects |
             | `oneOf`, `jsonSchema` | object matching the entry's schema |
-            | `image` | omitted — see below |
+            | `section` | object keyed by the section's field keys |
+            | `oauth`, `image` | omitted (see below) |
 
             `image` entries are file settings. Do not send their bytes here: upload them first with
             `getSettingUploadUrl` using the same setting key, and the stored file is picked up
-            automatically. `section` entries are layout only and take no value.
+            automatically. To remove an image, send an empty string for its key. A URL string sent for
+            an `image` key is stored, but the next read replaces it with a link to a file that was never
+            uploaded, so the image appears broken. A person connects `oauth` entries after install.
 
             ```json
             {
@@ -305,7 +360,7 @@ class RawAppDirectoryClient:
 
         Returns
         -------
-        HttpResponse[None]
+        HttpResponse[MarketplaceAppDetail]
         """
         _response = self._client_wrapper.httpx_client.request(
             f"v1/directory/{jsonable_encoder(app_id)}/install",
@@ -318,7 +373,14 @@ class RawAppDirectoryClient:
         )
         try:
             if 200 <= _response.status_code < 300:
-                return HttpResponse(response=_response, data=None)
+                _data = typing.cast(
+                    MarketplaceAppDetail,
+                    parse_obj_as(
+                        type_=MarketplaceAppDetail,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
             if _response.status_code == 404:
                 raise NotFoundError(
                     headers=dict(_response.headers),
@@ -569,6 +631,12 @@ class RawAppDirectoryClient:
     ) -> HttpResponse[GetDirectoryAppSettingUploadUrlResponse]:
         """
         Gets a presigned url for uploading a file app setting before installation.
+        Upload the file by sending its bytes in an HTTP PUT to the returned url.
+        The file must be a PNG, JPEG or web font of at most 2 MB. Once uploaded, it is read back
+        as the key's value, including for a key that was cleared.
+
+        `settingsKey` is the setting's full path in the app's settings schema. For an image inside a
+        `section`, join the section's key and the image's key with a dot, such as `branding.logo`.
 
         Parameters
         ----------
@@ -800,6 +868,31 @@ class AsyncRawAppDirectoryClient:
         """
         Gets an app and its installation status for the agent.
 
+        Before installing, read `installationInstructions` for what to gather and set up first, and
+        `settingsSchema` for the settings `install` takes.
+
+        Installing is often not the last step. Once the app is installed:
+
+        1. Follow `instructions`, the app's post-install steps, filled in for this agent. They can
+           name changes to make in the other system, such as a webhook to add.
+        2. Each `settingsSchema` entry of type `oauth`, including one nested in a `section`, needs a
+           person to sign in to the other system, which the API cannot do. Ask someone with access to
+           it to open the agent in Agent Designer, go to **Apps**, open this app and click
+           **Connect**. Its value sits at the same path in `settings` as the entry in the schema:
+           `settings.<key>`, or `settings.<section key>.<key>` inside a section. It is connected once
+           that value has an `accessToken` (returned redacted). `status.ok: false` means the
+           connection failed and needs **Reconnect**; a missing value means it was never connected.
+           Connecting re-runs the app's postInstall hook.
+        3. An app that imports knowledge creates knowledge bases under its own `appId`, often only
+           once its connection works. Find them with `knowledge.searchKnowledgeBases`, request body
+           `{"filter": {"appIds": [appId]}}`. Check each import with
+           `knowledge.listKnowledgeBaseVersions`: pass the returned `knowledgeBaseId.referenceId` as
+           `knowledgeBaseReferenceId` and the same `appId`. `IN_PROGRESS` is still running,
+           `SUCCEEDED` is done, `FAILED` needs a look, and `CANCELED` was stopped by a cancel request.
+           Both calls need `read:agents`, which a caller holding only app permissions lacks.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
         Parameters
         ----------
         app_id : str
@@ -892,9 +985,17 @@ class AsyncRawAppDirectoryClient:
         *,
         settings: typing.Optional[typing.Any] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
-    ) -> AsyncHttpResponse[None]:
+    ) -> AsyncHttpResponse[MarketplaceAppDetail]:
         """
-        Installs the app on the agent, or updates settings for an existing installation. Re-runs the postInstall lifecycle hook on each call.
+        Installs the app on the agent, or updates settings for an existing installation. Re-runs the
+        postInstall lifecycle hook on each call. Returns the app as `get` does once the install is
+        done, with its settings and post-install `instructions` filled in for the agent.
+
+        The app may not work yet. Finish its setup as `get` describes: follow `instructions`, hand
+        each `oauth` setting to a person to connect in Agent Designer, and check any knowledge
+        import.
+
+        <Note>**Required permission:** `install:apps`</Note>
 
         Parameters
         ----------
@@ -906,9 +1007,28 @@ class AsyncRawAppDirectoryClient:
             The keys and accepted values are defined by the app itself: fetch the app with
             `get` and read its `settingsSchema`, where every entry carries a `key`, a `type`, and
             whether it is `required`. Values are merged into the installation's existing settings:
-            keys you omit keep their stored value, and the server does not currently reject an unknown
-            key or require an entry the schema marks `required`. Sending an empty object installs an
-            app that declares no settings.
+            keys you omit keep their stored value. The server does not currently reject an unknown key.
+
+            After the merge, the settings must satisfy the schema, or the request fails with a 400 and
+            nothing is saved. The error lists every problem as `<path>: <message>` (for example
+            `Invalid settings: apiKey: required; auth.region: Must be us or eu`), with each entry
+            named by its path (`apiKey`, `auth.region`, `rules[0].team`), so one corrected request
+            can fix them all. The checks are:
+
+            - Every entry marked `required` has a value. `null`, `""` and `[]` count as missing. An
+              entry you leave out that has a `defaultValue` counts as set, but sending it empty does
+              not. `oauth` and `image` entries are never required here, because they are set up
+              apart from this request.
+            - Every value matches each of its entry's `validations` patterns. The message is the
+              pattern's `errorMessage`. For an `array`, each item is checked. Patterns run with RE2
+              syntax, so one that uses a lookaround or a backreference is not checked here.
+            - A `jsonSchema` entry's value is valid against the entry's `jsonSchema`. A schema that
+              uses `pattern` or `patternProperties` anywhere is not checked here.
+            - A `oneOf` value's `type` names one of the entry's options. The message lists them.
+
+            Inside a `oneOf`, only the fields of the option its `type` selects are checked, and inside
+            a `complexarray` each item's fields are. Sending an empty object installs an app with no
+            required settings.
 
             Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
             no-op that keeps the stored value, so a settings object can be read, edited and written
@@ -924,11 +1044,14 @@ class AsyncRawAppDirectoryClient:
             | `array` | list of strings |
             | `complexarray` | list of objects |
             | `oneOf`, `jsonSchema` | object matching the entry's schema |
-            | `image` | omitted — see below |
+            | `section` | object keyed by the section's field keys |
+            | `oauth`, `image` | omitted (see below) |
 
             `image` entries are file settings. Do not send their bytes here: upload them first with
             `getSettingUploadUrl` using the same setting key, and the stored file is picked up
-            automatically. `section` entries are layout only and take no value.
+            automatically. To remove an image, send an empty string for its key. A URL string sent for
+            an `image` key is stored, but the next read replaces it with a link to a file that was never
+            uploaded, so the image appears broken. A person connects `oauth` entries after install.
 
             ```json
             {
@@ -946,7 +1069,7 @@ class AsyncRawAppDirectoryClient:
 
         Returns
         -------
-        AsyncHttpResponse[None]
+        AsyncHttpResponse[MarketplaceAppDetail]
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"v1/directory/{jsonable_encoder(app_id)}/install",
@@ -959,7 +1082,14 @@ class AsyncRawAppDirectoryClient:
         )
         try:
             if 200 <= _response.status_code < 300:
-                return AsyncHttpResponse(response=_response, data=None)
+                _data = typing.cast(
+                    MarketplaceAppDetail,
+                    parse_obj_as(
+                        type_=MarketplaceAppDetail,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 404:
                 raise NotFoundError(
                     headers=dict(_response.headers),
@@ -1212,6 +1342,12 @@ class AsyncRawAppDirectoryClient:
     ) -> AsyncHttpResponse[GetDirectoryAppSettingUploadUrlResponse]:
         """
         Gets a presigned url for uploading a file app setting before installation.
+        Upload the file by sending its bytes in an HTTP PUT to the returned url.
+        The file must be a PNG, JPEG or web font of at most 2 MB. Once uploaded, it is read back
+        as the key's value, including for a key that was cleared.
+
+        `settingsKey` is the setting's full path in the app's settings schema. For an image inside a
+        `section`, join the section's key and the image's key with a dot, such as `branding.logo`.
 
         Parameters
         ----------

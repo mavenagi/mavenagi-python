@@ -41,7 +41,8 @@ class ConversationRequest(ConversationSetupFields):
     """
     Additional context used for simulation runs. When provided, this conversation will be treated as a simulation and
     may only be created by apps with the appropriate permission. Simulation conversations are excluded from normal
-    search results unless explicitly included via the `simulationFilter` field.
+    search results unless explicitly included via the `simulationFilter` field. It applies only when the conversation
+    is created: initializing an existing conversation with it does not turn that conversation into a simulation.
     """
 
     subject: typing.Optional[str] = pydantic.Field(default=None)

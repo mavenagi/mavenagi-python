@@ -7,6 +7,7 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.entity_id import EntityId
 from ...commons.types.llm_inclusion_status import LlmInclusionStatus
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
@@ -83,6 +84,20 @@ class KnowledgeBaseResponse(KnowledgeBaseProperties):
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")] = pydantic.Field()
     """
     The date and time when the knowledge base was last updated.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who created the knowledge base. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the knowledge base, as `updatedAt` dates it, including Maven's own changes such as publishing a new version. Absent when no one was recorded.
     """
 
     knowledge_base_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="knowledgeBaseId")] = pydantic.Field()

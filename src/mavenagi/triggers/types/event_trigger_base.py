@@ -5,8 +5,13 @@ from __future__ import annotations
 import typing
 
 import pydantic
+import typing_extensions
 from ...commons.types.event_trigger_type import EventTriggerType
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel, update_forward_refs
+from ...core.serialization import FieldMetadata
+from .trigger_rate_limit import TriggerRateLimit
+from .trigger_schedule import TriggerSchedule
+from .trigger_wait import TriggerWait
 
 
 class EventTriggerBase(UniversalBaseModel):
@@ -31,6 +36,32 @@ class EventTriggerBase(UniversalBaseModel):
     Only allowed on `EVENT_CREATED`; the other trigger types reject it.
     
     Shown in Agent Designer as "When".
+    """
+
+    schedule: typing.Optional[TriggerSchedule] = pydantic.Field(default=None)
+    """
+    Fires the trigger on a timer instead of on events. A scheduled trigger rejects
+    `condition` and `wait`, since the schedule decides when it fires. Each fire saves a
+    `TRIGGER_SCHEDULE_FIRED` system event referencing this trigger, and the trigger receives
+    that event.
+    
+    Only allowed on `EVENT_CREATED`.
+    """
+
+    wait: typing.Optional[TriggerWait] = pydantic.Field(default=None)
+    """
+    Fires the trigger some time after a matching event instead of immediately. Only allowed
+    on `EVENT_CREATED`, and a scheduled trigger rejects it.
+    """
+
+    rate_limit: typing_extensions.Annotated[typing.Optional[TriggerRateLimit], FieldMetadata(alias="rateLimit")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Caps how often the trigger is delivered. Deliveries over the limit are dropped, not
+    queued or delayed, and each one is recorded as a `SUPPRESSED` trigger execution.
+    
+    Only allowed on `EVENT_CREATED`.
     """
 
     if IS_PYDANTIC_V2:

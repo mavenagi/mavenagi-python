@@ -14,9 +14,28 @@ class InstallDirectoryAppRequest(UniversalBaseModel):
     The keys and accepted values are defined by the app itself: fetch the app with
     `get` and read its `settingsSchema`, where every entry carries a `key`, a `type`, and
     whether it is `required`. Values are merged into the installation's existing settings:
-    keys you omit keep their stored value, and the server does not currently reject an unknown
-    key or require an entry the schema marks `required`. Sending an empty object installs an
-    app that declares no settings.
+    keys you omit keep their stored value. The server does not currently reject an unknown key.
+    
+    After the merge, the settings must satisfy the schema, or the request fails with a 400 and
+    nothing is saved. The error lists every problem as `<path>: <message>` (for example
+    `Invalid settings: apiKey: required; auth.region: Must be us or eu`), with each entry
+    named by its path (`apiKey`, `auth.region`, `rules[0].team`), so one corrected request
+    can fix them all. The checks are:
+    
+    - Every entry marked `required` has a value. `null`, `""` and `[]` count as missing. An
+      entry you leave out that has a `defaultValue` counts as set, but sending it empty does
+      not. `oauth` and `image` entries are never required here, because they are set up
+      apart from this request.
+    - Every value matches each of its entry's `validations` patterns. The message is the
+      pattern's `errorMessage`. For an `array`, each item is checked. Patterns run with RE2
+      syntax, so one that uses a lookaround or a backreference is not checked here.
+    - A `jsonSchema` entry's value is valid against the entry's `jsonSchema`. A schema that
+      uses `pattern` or `patternProperties` anywhere is not checked here.
+    - A `oneOf` value's `type` names one of the entry's options. The message lists them.
+    
+    Inside a `oneOf`, only the fields of the option its `type` selects are checked, and inside
+    a `complexarray` each item's fields are. Sending an empty object installs an app with no
+    required settings.
     
     Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
     no-op that keeps the stored value, so a settings object can be read, edited and written
@@ -32,11 +51,14 @@ class InstallDirectoryAppRequest(UniversalBaseModel):
     | `array` | list of strings |
     | `complexarray` | list of objects |
     | `oneOf`, `jsonSchema` | object matching the entry's schema |
-    | `image` | omitted — see below |
+    | `section` | object keyed by the section's field keys |
+    | `oauth`, `image` | omitted (see below) |
     
     `image` entries are file settings. Do not send their bytes here: upload them first with
     `getSettingUploadUrl` using the same setting key, and the stored file is picked up
-    automatically. `section` entries are layout only and take no value.
+    automatically. To remove an image, send an empty string for its key. A URL string sent for
+    an `image` key is stored, but the next read replaces it with a link to a file that was never
+    uploaded, so the image appears broken. A person connects `oauth` entries after install.
     
     ```json
     {

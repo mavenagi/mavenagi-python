@@ -18,13 +18,19 @@ class IntelligentFieldPrecondition(UniversalBaseModel):
     the ID of the intelligent field (<referenceId, appId>).  Available
     operators and the corresponding types of the RHS depends on the
     validationType of the intelligent field.
+
+    The field must be active and must have entityType `CONVERSATION`. A
+    precondition that names an `AGENT_USER` field is rejected, because a
+    user field has no value on a conversation.
     """
 
     field_id_without_agent: typing_extensions.Annotated[
         EntityIdWithoutAgent, FieldMetadata(alias="fieldIdWithoutAgent")
     ] = pydantic.Field()
     """
-    The ID of the intelligent field.
+    The ID of the intelligent field. It must be an active field with entityType `CONVERSATION`.
+    `appId` is the app that created the field (for example `agent-designer` for a field made in
+    Agent Designer); a field that doesn't exist under that app is rejected with a 404.
     """
 
     field_condition: typing_extensions.Annotated[FieldCondition, FieldMetadata(alias="fieldCondition")] = (

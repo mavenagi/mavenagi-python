@@ -18,7 +18,9 @@ SystemEventName = typing.Union[
         "CONVERSATION_CLOSED",
         "BOT_REPLY_CREATED",
         "USER_MESSAGE_CREATED",
+        "TRIGGER_SCHEDULE_FIRED",
         "INTELLIGENT_FIELD_VALUE_CHANGED",
+        "AGENT_CREATED",
     ],
     typing.Any,
 ]

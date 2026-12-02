@@ -7,10 +7,12 @@ from .charter_base import CharterBase
 from .charter_children_exclusion_policy import CharterChildrenExclusionPolicy
 from .charter_children_group import CharterChildrenGroup
 from .charter_content import CharterContent
+from .charter_edit import CharterEdit
 from .charter_knowledge_base_reference import CharterKnowledgeBaseReference
 from .charter_list_children_request import CharterListChildrenRequest
 from .charter_list_children_response import CharterListChildrenResponse
 from .charter_patch_references import CharterPatchReferences
+from .charter_payload import CharterPayload
 from .charter_references import CharterReferences
 from .charter_request import CharterRequest
 from .charter_response import CharterResponse
@@ -27,10 +29,12 @@ __all__ = [
     "CharterChildrenExclusionPolicy",
     "CharterChildrenGroup",
     "CharterContent",
+    "CharterEdit",
     "CharterKnowledgeBaseReference",
     "CharterListChildrenRequest",
     "CharterListChildrenResponse",
     "CharterPatchReferences",
+    "CharterPayload",
     "CharterReferences",
     "CharterRequest",
     "CharterResponse",

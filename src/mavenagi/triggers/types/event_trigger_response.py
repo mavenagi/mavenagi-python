@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import typing
 
 import pydantic
@@ -54,6 +55,24 @@ class EventTriggerResponse(EventTriggerBase, CapabilityBase):
     Deprecated. Superseded by `status`, which says the same thing for every capability type.
     
     Whether this trigger will be called by Maven.
+    """
+
+    next_fire_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="nextFireAt")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    When a scheduled trigger is next due, approximately. Absent for event triggers, for a
+    disabled or uninstalled trigger, and for a schedule that has ended (past `endAt`, or
+    after `maxFires` fires).
+    """
+
+    timing_active: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="timingActive")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Whether this trigger's `schedule`, `wait` or `rateLimit` is in effect. Absent when the
+    trigger has none of them. False means timing is off for the agent, so the trigger is not
+    delivered at all until timing is turned on or its timing fields are cleared.
     """
 
     if IS_PYDANTIC_V2:

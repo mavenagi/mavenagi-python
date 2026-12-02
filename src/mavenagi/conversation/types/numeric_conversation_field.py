@@ -15,6 +15,7 @@ NumericConversationField = typing.Union[
         "Csat",
         "ActionExecutionCount",
         "ActionErrorCount",
+        "ActionDuration",
         "IntelligentField",
     ],
     typing.Any,

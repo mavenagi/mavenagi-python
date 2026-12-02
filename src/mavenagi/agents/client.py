@@ -12,7 +12,9 @@ from .types.agent import Agent
 from .types.agent_environment import AgentEnvironment
 from .types.agent_field import AgentField
 from .types.agent_filter import AgentFilter
+from .types.agent_migrations_patch import AgentMigrationsPatch
 from .types.agents_search_response import AgentsSearchResponse
+from .types.versioned_agent_settings import VersionedAgentSettings
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -247,6 +249,7 @@ class AgentsClient:
         environment: typing.Optional[AgentEnvironment] = OMIT,
         default_timezone: typing.Optional[str] = OMIT,
         enabled_pii_categories: typing.Optional[typing.Set[PiiCategory]] = OMIT,
+        migrations: typing.Optional[AgentMigrationsPatch] = OMIT,
         system_fallback_message: typing.Optional[str] = OMIT,
         persona: typing.Optional[LlmPersona] = OMIT,
         additional_prompt_text: typing.Optional[str] = OMIT,
@@ -280,12 +283,16 @@ class AgentsClient:
             The agent's default timezone. This is used when a timezone is not set on a conversation.
 
         enabled_pii_categories : typing.Optional[typing.Set[PiiCategory]]
-            The PII categories that are enabled for the agent.
+            The PII categories that are enabled for the agent. The set replaces the agent's
+            current categories: to add one, read the agent and send its current set plus the new one.
+
+        migrations : typing.Optional[AgentMigrationsPatch]
+            Changes to where the agent stands in Maven's platform migrations. See `Agent.migrations`.
 
         system_fallback_message : typing.Optional[str]
             The system fallback message.
 
-            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         persona : typing.Optional[LlmPersona]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -310,7 +317,7 @@ class AgentsClient:
 
             A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
 
-            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         reject_questions_without_knowledge : typing.Optional[bool]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -347,6 +354,7 @@ class AgentsClient:
             environment=environment,
             default_timezone=default_timezone,
             enabled_pii_categories=enabled_pii_categories,
+            migrations=migrations,
             system_fallback_message=system_fallback_message,
             persona=persona,
             additional_prompt_text=additional_prompt_text,
@@ -403,6 +411,145 @@ class AgentsClient:
         """
         _response = self._raw_client.delete(
             organization_reference_id, agent_reference_id, request_options=request_options
+        )
+        return _response.data
+
+    def get_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_reference_id: typing.Optional[str] = None,
+        variant_app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> VersionedAgentSettings:
+        """
+        Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+
+        Name a variant exactly when a setting is versioned on the agent (listed in its
+        `migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
+        variant is named. Each versioned setting is returned as the variant sees it, its staged
+        edit over its published snapshot; the rest as the agent holds them.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_reference_id : typing.Optional[str]
+            The agent variant to read the settings through, by reference ID.
+
+        variant_app_id : typing.Optional[str]
+            The App ID of the agent variant reference. If not provided, the ID of the calling app will be used.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        VersionedAgentSettings
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.agents.get_versioned_settings(
+            organization_reference_id="organizationReferenceId",
+            agent_reference_id="agentReferenceId",
+        )
+        """
+        _response = self._raw_client.get_versioned_settings(
+            organization_reference_id,
+            agent_reference_id,
+            variant_reference_id=variant_reference_id,
+            variant_app_id=variant_app_id,
+            request_options=request_options,
+        )
+        return _response.data
+
+    def patch_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
+        system_fallback_message: typing.Optional[str] = OMIT,
+        content_safety_violation_response_prompt_text: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> VersionedAgentSettings:
+        """
+        Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+        Only the specified fields change; a null value clears one.
+
+        A specified setting that is versioned on the agent is staged in the named variant, live once
+        the variant is published; the rest are updated on the agent directly. The variant rule of
+        `getVersionedSettings` applies to the specified settings (to all, when none is specified).
+        The response is what `getVersionedSettings` returns for the same variant; with none named,
+        versioned settings are omitted.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_id : typing.Optional[EntityIdWithoutAgent]
+            The agent variant to stage the settings in.
+
+        system_fallback_message : typing.Optional[str]
+            Text shown to end users when the system encounters an error while generating a bot response message.
+
+        content_safety_violation_response_prompt_text : typing.Optional[str]
+            Instructions to an LLM that writes the reply when the user's message is blocked for harmful content (hate, self-harm, sexual or violence). The LLM sees only these instructions and the blocked message, not the agent's charters, knowledge or earlier messages. To send fixed wording, say so in the instructions, for example `Always reply with exactly: "…"`.
+
+            A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        VersionedAgentSettings
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.agents.patch_versioned_settings(
+            organization_reference_id="organizationReferenceId",
+            agent_reference_id="agentReferenceId",
+        )
+        """
+        _response = self._raw_client.patch_versioned_settings(
+            organization_reference_id,
+            agent_reference_id,
+            variant_id=variant_id,
+            system_fallback_message=system_fallback_message,
+            content_safety_violation_response_prompt_text=content_safety_violation_response_prompt_text,
+            request_options=request_options,
         )
         return _response.data
 
@@ -670,6 +817,7 @@ class AsyncAgentsClient:
         environment: typing.Optional[AgentEnvironment] = OMIT,
         default_timezone: typing.Optional[str] = OMIT,
         enabled_pii_categories: typing.Optional[typing.Set[PiiCategory]] = OMIT,
+        migrations: typing.Optional[AgentMigrationsPatch] = OMIT,
         system_fallback_message: typing.Optional[str] = OMIT,
         persona: typing.Optional[LlmPersona] = OMIT,
         additional_prompt_text: typing.Optional[str] = OMIT,
@@ -703,12 +851,16 @@ class AsyncAgentsClient:
             The agent's default timezone. This is used when a timezone is not set on a conversation.
 
         enabled_pii_categories : typing.Optional[typing.Set[PiiCategory]]
-            The PII categories that are enabled for the agent.
+            The PII categories that are enabled for the agent. The set replaces the agent's
+            current categories: to add one, read the agent and send its current set plus the new one.
+
+        migrations : typing.Optional[AgentMigrationsPatch]
+            Changes to where the agent stands in Maven's platform migrations. See `Agent.migrations`.
 
         system_fallback_message : typing.Optional[str]
             The system fallback message.
 
-            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         persona : typing.Optional[LlmPersona]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -733,7 +885,7 @@ class AsyncAgentsClient:
 
             A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
 
-            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         reject_questions_without_knowledge : typing.Optional[bool]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -778,6 +930,7 @@ class AsyncAgentsClient:
             environment=environment,
             default_timezone=default_timezone,
             enabled_pii_categories=enabled_pii_categories,
+            migrations=migrations,
             system_fallback_message=system_fallback_message,
             persona=persona,
             additional_prompt_text=additional_prompt_text,
@@ -842,5 +995,160 @@ class AsyncAgentsClient:
         """
         _response = await self._raw_client.delete(
             organization_reference_id, agent_reference_id, request_options=request_options
+        )
+        return _response.data
+
+    async def get_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_reference_id: typing.Optional[str] = None,
+        variant_app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> VersionedAgentSettings:
+        """
+        Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+
+        Name a variant exactly when a setting is versioned on the agent (listed in its
+        `migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
+        variant is named. Each versioned setting is returned as the variant sees it, its staged
+        edit over its published snapshot; the rest as the agent holds them.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_reference_id : typing.Optional[str]
+            The agent variant to read the settings through, by reference ID.
+
+        variant_app_id : typing.Optional[str]
+            The App ID of the agent variant reference. If not provided, the ID of the calling app will be used.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        VersionedAgentSettings
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.agents.get_versioned_settings(
+                organization_reference_id="organizationReferenceId",
+                agent_reference_id="agentReferenceId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_versioned_settings(
+            organization_reference_id,
+            agent_reference_id,
+            variant_reference_id=variant_reference_id,
+            variant_app_id=variant_app_id,
+            request_options=request_options,
+        )
+        return _response.data
+
+    async def patch_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
+        system_fallback_message: typing.Optional[str] = OMIT,
+        content_safety_violation_response_prompt_text: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> VersionedAgentSettings:
+        """
+        Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+        Only the specified fields change; a null value clears one.
+
+        A specified setting that is versioned on the agent is staged in the named variant, live once
+        the variant is published; the rest are updated on the agent directly. The variant rule of
+        `getVersionedSettings` applies to the specified settings (to all, when none is specified).
+        The response is what `getVersionedSettings` returns for the same variant; with none named,
+        versioned settings are omitted.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_id : typing.Optional[EntityIdWithoutAgent]
+            The agent variant to stage the settings in.
+
+        system_fallback_message : typing.Optional[str]
+            Text shown to end users when the system encounters an error while generating a bot response message.
+
+        content_safety_violation_response_prompt_text : typing.Optional[str]
+            Instructions to an LLM that writes the reply when the user's message is blocked for harmful content (hate, self-harm, sexual or violence). The LLM sees only these instructions and the blocked message, not the agent's charters, knowledge or earlier messages. To send fixed wording, say so in the instructions, for example `Always reply with exactly: "…"`.
+
+            A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        VersionedAgentSettings
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.agents.patch_versioned_settings(
+                organization_reference_id="organizationReferenceId",
+                agent_reference_id="agentReferenceId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.patch_versioned_settings(
+            organization_reference_id,
+            agent_reference_id,
+            variant_id=variant_id,
+            system_fallback_message=system_fallback_message,
+            content_safety_violation_response_prompt_text=content_safety_violation_response_prompt_text,
+            request_options=request_options,
         )
         return _response.data

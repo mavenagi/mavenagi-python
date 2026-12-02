@@ -42,6 +42,7 @@ class AgentUserTableRequest(AgentUserAnalyticsRequest):
     """
     Defines the time interval for grouping data. If specified, data is grouped accordingly based on the time they were created.
      Example: If set to "DAY," data will be aggregated by day.
+    `HOUR` is not supported here, because the agent user filter has no date range.
     """
 
     field_groupings: typing_extensions.Annotated[
@@ -49,6 +50,7 @@ class AgentUserTableRequest(AgentUserAnalyticsRequest):
     ] = pydantic.Field(default=None)
     """
     Specifies the fields by which data should be grouped. Each unique combination forms a row.
+    At most 3 fields.
     If multiple fields are provided, the result is grouped by their unique value combinations.
     If omitted or empty, all data is aggregated into a single row.
     `CreatedAt` and `UpdatedAt` are rejected here; group by time with `timeGrouping`.

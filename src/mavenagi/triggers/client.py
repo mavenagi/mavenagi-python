@@ -11,6 +11,9 @@ from .raw_client import AsyncRawTriggersClient, RawTriggersClient
 from .types.event_trigger_response import EventTriggerResponse
 from .types.event_triggers_search_response import EventTriggersSearchResponse
 from .types.trigger_field import TriggerField
+from .types.trigger_rate_limit import TriggerRateLimit
+from .types.trigger_schedule import TriggerSchedule
+from .types.trigger_wait import TriggerWait
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -94,6 +97,9 @@ class TriggersClient:
         type: EventTriggerType,
         name: typing.Optional[str] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
+        schedule: typing.Optional[TriggerSchedule] = OMIT,
+        wait: typing.Optional[TriggerWait] = OMIT,
+        rate_limit: typing.Optional[TriggerRateLimit] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> EventTriggerResponse:
         """
@@ -131,6 +137,24 @@ class TriggersClient:
 
             Shown in Agent Designer as "When".
 
+        schedule : typing.Optional[TriggerSchedule]
+            Fires the trigger on a timer instead of on events. A scheduled trigger rejects
+            `condition` and `wait`, since the schedule decides when it fires. Each fire saves a
+            `TRIGGER_SCHEDULE_FIRED` system event referencing this trigger, and the trigger receives
+            that event.
+
+            Only allowed on `EVENT_CREATED`.
+
+        wait : typing.Optional[TriggerWait]
+            Fires the trigger some time after a matching event instead of immediately. Only allowed
+            on `EVENT_CREATED`, and a scheduled trigger rejects it.
+
+        rate_limit : typing.Optional[TriggerRateLimit]
+            Caps how often the trigger is delivered. Deliveries over the limit are dropped, not
+            queued or delayed, and each one is recorded as a `SUPPRESSED` trigger execution.
+
+            Only allowed on `EVENT_CREATED`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -164,6 +188,9 @@ class TriggersClient:
             type=type,
             name=name,
             condition=condition,
+            schedule=schedule,
+            wait=wait,
+            rate_limit=rate_limit,
             request_options=request_options,
         )
         return _response.data
@@ -255,10 +282,18 @@ class TriggersClient:
         app_id: typing.Optional[str] = None,
         enabled: typing.Optional[bool] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
+        schedule: typing.Optional[TriggerSchedule] = OMIT,
+        wait: typing.Optional[TriggerWait] = OMIT,
+        rate_limit: typing.Optional[TriggerRateLimit] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> EventTriggerResponse:
         """
-        Updates an event trigger. `enabled` and `condition` are the editable fields.
+        Updates an event trigger. `enabled`, `condition`, `schedule`, `wait` and `rateLimit` are
+        the editable fields.
+
+        While timing is not available for the agent, setting `schedule`, `wait` or `rateLimit`
+        answers 400. Clearing one with an explicit null still succeeds; a trigger whose
+        `timingActive` is false is delivered again once none of the three is left.
 
         `PATCH /v1/capabilities/TRIGGER/{referenceId}` with a `status` also turns a trigger on and
         off, the same way it publishes and unpublishes any kind of capability.
@@ -278,6 +313,15 @@ class TriggersClient:
 
         condition : typing.Optional[EventCondition]
             Narrows which events fire this trigger. Omitted leaves the current condition alone; an explicit null removes it, so the trigger fires for every event again.
+
+        schedule : typing.Optional[TriggerSchedule]
+            Fires the trigger on a timer instead of on events. Omitted leaves the schedule alone; an explicit null removes it. Setting a different schedule resets its fire count; sending the same one keeps it. Changing `spec`, `endAt` or `maxFires` counts as a new schedule and restarts the count.
+
+        wait : typing.Optional[TriggerWait]
+            Fires the trigger some time after its event instead of immediately. Omitted leaves the wait alone; an explicit null removes it.
+
+        rate_limit : typing.Optional[TriggerRateLimit]
+            Caps how often the trigger is delivered. Omitted leaves the rate limit alone; an explicit null removes it.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -303,7 +347,14 @@ class TriggersClient:
         )
         """
         _response = self._raw_client.partial_update(
-            trigger_reference_id, app_id=app_id, enabled=enabled, condition=condition, request_options=request_options
+            trigger_reference_id,
+            app_id=app_id,
+            enabled=enabled,
+            condition=condition,
+            schedule=schedule,
+            wait=wait,
+            rate_limit=rate_limit,
+            request_options=request_options,
         )
         return _response.data
 
@@ -394,6 +445,9 @@ class AsyncTriggersClient:
         type: EventTriggerType,
         name: typing.Optional[str] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
+        schedule: typing.Optional[TriggerSchedule] = OMIT,
+        wait: typing.Optional[TriggerWait] = OMIT,
+        rate_limit: typing.Optional[TriggerRateLimit] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> EventTriggerResponse:
         """
@@ -430,6 +484,24 @@ class AsyncTriggersClient:
             Only allowed on `EVENT_CREATED`; the other trigger types reject it.
 
             Shown in Agent Designer as "When".
+
+        schedule : typing.Optional[TriggerSchedule]
+            Fires the trigger on a timer instead of on events. A scheduled trigger rejects
+            `condition` and `wait`, since the schedule decides when it fires. Each fire saves a
+            `TRIGGER_SCHEDULE_FIRED` system event referencing this trigger, and the trigger receives
+            that event.
+
+            Only allowed on `EVENT_CREATED`.
+
+        wait : typing.Optional[TriggerWait]
+            Fires the trigger some time after a matching event instead of immediately. Only allowed
+            on `EVENT_CREATED`, and a scheduled trigger rejects it.
+
+        rate_limit : typing.Optional[TriggerRateLimit]
+            Caps how often the trigger is delivered. Deliveries over the limit are dropped, not
+            queued or delayed, and each one is recorded as a `SUPPRESSED` trigger execution.
+
+            Only allowed on `EVENT_CREATED`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -472,6 +544,9 @@ class AsyncTriggersClient:
             type=type,
             name=name,
             condition=condition,
+            schedule=schedule,
+            wait=wait,
+            rate_limit=rate_limit,
             request_options=request_options,
         )
         return _response.data
@@ -581,10 +656,18 @@ class AsyncTriggersClient:
         app_id: typing.Optional[str] = None,
         enabled: typing.Optional[bool] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
+        schedule: typing.Optional[TriggerSchedule] = OMIT,
+        wait: typing.Optional[TriggerWait] = OMIT,
+        rate_limit: typing.Optional[TriggerRateLimit] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> EventTriggerResponse:
         """
-        Updates an event trigger. `enabled` and `condition` are the editable fields.
+        Updates an event trigger. `enabled`, `condition`, `schedule`, `wait` and `rateLimit` are
+        the editable fields.
+
+        While timing is not available for the agent, setting `schedule`, `wait` or `rateLimit`
+        answers 400. Clearing one with an explicit null still succeeds; a trigger whose
+        `timingActive` is false is delivered again once none of the three is left.
 
         `PATCH /v1/capabilities/TRIGGER/{referenceId}` with a `status` also turns a trigger on and
         off, the same way it publishes and unpublishes any kind of capability.
@@ -604,6 +687,15 @@ class AsyncTriggersClient:
 
         condition : typing.Optional[EventCondition]
             Narrows which events fire this trigger. Omitted leaves the current condition alone; an explicit null removes it, so the trigger fires for every event again.
+
+        schedule : typing.Optional[TriggerSchedule]
+            Fires the trigger on a timer instead of on events. Omitted leaves the schedule alone; an explicit null removes it. Setting a different schedule resets its fire count; sending the same one keeps it. Changing `spec`, `endAt` or `maxFires` counts as a new schedule and restarts the count.
+
+        wait : typing.Optional[TriggerWait]
+            Fires the trigger some time after its event instead of immediately. Omitted leaves the wait alone; an explicit null removes it.
+
+        rate_limit : typing.Optional[TriggerRateLimit]
+            Caps how often the trigger is delivered. Omitted leaves the rate limit alone; an explicit null removes it.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -637,6 +729,13 @@ class AsyncTriggersClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.partial_update(
-            trigger_reference_id, app_id=app_id, enabled=enabled, condition=condition, request_options=request_options
+            trigger_reference_id,
+            app_id=app_id,
+            enabled=enabled,
+            condition=condition,
+            schedule=schedule,
+            wait=wait,
+            rate_limit=rate_limit,
+            request_options=request_options,
         )
         return _response.data

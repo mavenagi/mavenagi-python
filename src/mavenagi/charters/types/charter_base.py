@@ -12,7 +12,7 @@ from ...core.serialization import FieldMetadata
 class CharterBase(UniversalBaseModel):
     name: str = pydantic.Field()
     """
-    Display name for this charter or group.
+    Display name for this charter or group. At most 64 characters; a longer name is rejected with a 400.
     """
 
     variant_id: typing_extensions.Annotated[typing.Optional[EntityIdWithoutAgent], FieldMetadata(alias="variantId")] = (
@@ -31,14 +31,16 @@ class CharterBase(UniversalBaseModel):
 
     description: typing.Optional[str] = pydantic.Field(default=None)
     """
-    A plain text description of this charter. If not set, existing description is preserved if present.
+    A plain text description of this charter, at most 1,024 characters. If not set, existing description is preserved if present.
     """
 
     manual: typing.Optional[str] = pydantic.Field(default=None)
     """
     Optional additional natural language instruction text when this
     charter matches. Manuals concatenate with ancestor charter manuals
-    before delivery.
+    before delivery. Its length is limited, and a longer manual is
+    rejected with a 400 whose message gives the limit; split longer
+    instructions across charters.
     
     If not set, existing manual is preserved if present.
     

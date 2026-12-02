@@ -23,7 +23,9 @@ from .types.agent import Agent
 from .types.agent_environment import AgentEnvironment
 from .types.agent_field import AgentField
 from .types.agent_filter import AgentFilter
+from .types.agent_migrations_patch import AgentMigrationsPatch
 from .types.agents_search_response import AgentsSearchResponse
+from .types.versioned_agent_settings import VersionedAgentSettings
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -480,6 +482,7 @@ class RawAgentsClient:
         environment: typing.Optional[AgentEnvironment] = OMIT,
         default_timezone: typing.Optional[str] = OMIT,
         enabled_pii_categories: typing.Optional[typing.Set[PiiCategory]] = OMIT,
+        migrations: typing.Optional[AgentMigrationsPatch] = OMIT,
         system_fallback_message: typing.Optional[str] = OMIT,
         persona: typing.Optional[LlmPersona] = OMIT,
         additional_prompt_text: typing.Optional[str] = OMIT,
@@ -513,12 +516,16 @@ class RawAgentsClient:
             The agent's default timezone. This is used when a timezone is not set on a conversation.
 
         enabled_pii_categories : typing.Optional[typing.Set[PiiCategory]]
-            The PII categories that are enabled for the agent.
+            The PII categories that are enabled for the agent. The set replaces the agent's
+            current categories: to add one, read the agent and send its current set plus the new one.
+
+        migrations : typing.Optional[AgentMigrationsPatch]
+            Changes to where the agent stands in Maven's platform migrations. See `Agent.migrations`.
 
         system_fallback_message : typing.Optional[str]
             The system fallback message.
 
-            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         persona : typing.Optional[LlmPersona]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -543,7 +550,7 @@ class RawAgentsClient:
 
             A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
 
-            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         reject_questions_without_knowledge : typing.Optional[bool]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -565,6 +572,9 @@ class RawAgentsClient:
                 "environment": environment,
                 "defaultTimezone": default_timezone,
                 "enabledPiiCategories": enabled_pii_categories,
+                "migrations": convert_and_respect_annotation_metadata(
+                    object_=migrations, annotation=AgentMigrationsPatch, direction="write"
+                ),
                 "systemFallbackMessage": system_fallback_message,
                 "persona": persona,
                 "additionalPromptText": additional_prompt_text,
@@ -688,6 +698,259 @@ class RawAgentsClient:
         try:
             if 200 <= _response.status_code < 300:
                 return HttpResponse(response=_response, data=None)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def get_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_reference_id: typing.Optional[str] = None,
+        variant_app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[VersionedAgentSettings]:
+        """
+        Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+
+        Name a variant exactly when a setting is versioned on the agent (listed in its
+        `migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
+        variant is named. Each versioned setting is returned as the variant sees it, its staged
+        edit over its published snapshot; the rest as the agent holds them.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_reference_id : typing.Optional[str]
+            The agent variant to read the settings through, by reference ID.
+
+        variant_app_id : typing.Optional[str]
+            The App ID of the agent variant reference. If not provided, the ID of the calling app will be used.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[VersionedAgentSettings]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/organizations/{jsonable_encoder(organization_reference_id)}/agents/{jsonable_encoder(agent_reference_id)}/versioned-settings",
+            method="GET",
+            params={
+                "variantReferenceId": variant_reference_id,
+                "variantAppId": variant_app_id,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    VersionedAgentSettings,
+                    parse_obj_as(
+                        type_=VersionedAgentSettings,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def patch_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
+        system_fallback_message: typing.Optional[str] = OMIT,
+        content_safety_violation_response_prompt_text: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[VersionedAgentSettings]:
+        """
+        Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+        Only the specified fields change; a null value clears one.
+
+        A specified setting that is versioned on the agent is staged in the named variant, live once
+        the variant is published; the rest are updated on the agent directly. The variant rule of
+        `getVersionedSettings` applies to the specified settings (to all, when none is specified).
+        The response is what `getVersionedSettings` returns for the same variant; with none named,
+        versioned settings are omitted.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_id : typing.Optional[EntityIdWithoutAgent]
+            The agent variant to stage the settings in.
+
+        system_fallback_message : typing.Optional[str]
+            Text shown to end users when the system encounters an error while generating a bot response message.
+
+        content_safety_violation_response_prompt_text : typing.Optional[str]
+            Instructions to an LLM that writes the reply when the user's message is blocked for harmful content (hate, self-harm, sexual or violence). The LLM sees only these instructions and the blocked message, not the agent's charters, knowledge or earlier messages. To send fixed wording, say so in the instructions, for example `Always reply with exactly: "…"`.
+
+            A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[VersionedAgentSettings]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/organizations/{jsonable_encoder(organization_reference_id)}/agents/{jsonable_encoder(agent_reference_id)}/versioned-settings",
+            method="PATCH",
+            json={
+                "variantId": convert_and_respect_annotation_metadata(
+                    object_=variant_id, annotation=EntityIdWithoutAgent, direction="write"
+                ),
+                "systemFallbackMessage": system_fallback_message,
+                "contentSafetyViolationResponsePromptText": content_safety_violation_response_prompt_text,
+            },
+            headers={
+                "content-type": "application/merge-patch+json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    VersionedAgentSettings,
+                    parse_obj_as(
+                        type_=VersionedAgentSettings,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
             if _response.status_code == 404:
                 raise NotFoundError(
                     headers=dict(_response.headers),
@@ -1200,6 +1463,7 @@ class AsyncRawAgentsClient:
         environment: typing.Optional[AgentEnvironment] = OMIT,
         default_timezone: typing.Optional[str] = OMIT,
         enabled_pii_categories: typing.Optional[typing.Set[PiiCategory]] = OMIT,
+        migrations: typing.Optional[AgentMigrationsPatch] = OMIT,
         system_fallback_message: typing.Optional[str] = OMIT,
         persona: typing.Optional[LlmPersona] = OMIT,
         additional_prompt_text: typing.Optional[str] = OMIT,
@@ -1233,12 +1497,16 @@ class AsyncRawAgentsClient:
             The agent's default timezone. This is used when a timezone is not set on a conversation.
 
         enabled_pii_categories : typing.Optional[typing.Set[PiiCategory]]
-            The PII categories that are enabled for the agent.
+            The PII categories that are enabled for the agent. The set replaces the agent's
+            current categories: to add one, read the agent and send its current set plus the new one.
+
+        migrations : typing.Optional[AgentMigrationsPatch]
+            Changes to where the agent stands in Maven's platform migrations. See `Agent.migrations`.
 
         system_fallback_message : typing.Optional[str]
             The system fallback message.
 
-            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         persona : typing.Optional[LlmPersona]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -1263,7 +1531,7 @@ class AsyncRawAgentsClient:
 
             A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
 
-            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+            Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
         reject_questions_without_knowledge : typing.Optional[bool]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
@@ -1285,6 +1553,9 @@ class AsyncRawAgentsClient:
                 "environment": environment,
                 "defaultTimezone": default_timezone,
                 "enabledPiiCategories": enabled_pii_categories,
+                "migrations": convert_and_respect_annotation_metadata(
+                    object_=migrations, annotation=AgentMigrationsPatch, direction="write"
+                ),
                 "systemFallbackMessage": system_fallback_message,
                 "persona": persona,
                 "additionalPromptText": additional_prompt_text,
@@ -1408,6 +1679,259 @@ class AsyncRawAgentsClient:
         try:
             if 200 <= _response.status_code < 300:
                 return AsyncHttpResponse(response=_response, data=None)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def get_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_reference_id: typing.Optional[str] = None,
+        variant_app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[VersionedAgentSettings]:
+        """
+        Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+
+        Name a variant exactly when a setting is versioned on the agent (listed in its
+        `migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
+        variant is named. Each versioned setting is returned as the variant sees it, its staged
+        edit over its published snapshot; the rest as the agent holds them.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_reference_id : typing.Optional[str]
+            The agent variant to read the settings through, by reference ID.
+
+        variant_app_id : typing.Optional[str]
+            The App ID of the agent variant reference. If not provided, the ID of the calling app will be used.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[VersionedAgentSettings]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/organizations/{jsonable_encoder(organization_reference_id)}/agents/{jsonable_encoder(agent_reference_id)}/versioned-settings",
+            method="GET",
+            params={
+                "variantReferenceId": variant_reference_id,
+                "variantAppId": variant_app_id,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    VersionedAgentSettings,
+                    parse_obj_as(
+                        type_=VersionedAgentSettings,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def patch_versioned_settings(
+        self,
+        organization_reference_id: str,
+        agent_reference_id: str,
+        *,
+        variant_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
+        system_fallback_message: typing.Optional[str] = OMIT,
+        content_safety_violation_response_prompt_text: typing.Optional[str] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[VersionedAgentSettings]:
+        """
+        Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+        Only the specified fields change; a null value clears one.
+
+        A specified setting that is versioned on the agent is staged in the named variant, live once
+        the variant is published; the rest are updated on the agent directly. The variant rule of
+        `getVersionedSettings` applies to the specified settings (to all, when none is specified).
+        The response is what `getVersionedSettings` returns for the same variant; with none named,
+        versioned settings are omitted.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        organization_reference_id : str
+            The ID of the organization.
+
+        agent_reference_id : str
+            The ID of the agent.
+
+        variant_id : typing.Optional[EntityIdWithoutAgent]
+            The agent variant to stage the settings in.
+
+        system_fallback_message : typing.Optional[str]
+            Text shown to end users when the system encounters an error while generating a bot response message.
+
+        content_safety_violation_response_prompt_text : typing.Optional[str]
+            Instructions to an LLM that writes the reply when the user's message is blocked for harmful content (hate, self-harm, sexual or violence). The LLM sees only these instructions and the blocked message, not the agent's charters, knowledge or earlier messages. To send fixed wording, say so in the instructions, for example `Always reply with exactly: "…"`.
+
+            A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[VersionedAgentSettings]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/organizations/{jsonable_encoder(organization_reference_id)}/agents/{jsonable_encoder(agent_reference_id)}/versioned-settings",
+            method="PATCH",
+            json={
+                "variantId": convert_and_respect_annotation_metadata(
+                    object_=variant_id, annotation=EntityIdWithoutAgent, direction="write"
+                ),
+                "systemFallbackMessage": system_fallback_message,
+                "contentSafetyViolationResponsePromptText": content_safety_violation_response_prompt_text,
+            },
+            headers={
+                "content-type": "application/merge-patch+json",
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    VersionedAgentSettings,
+                    parse_obj_as(
+                        type_=VersionedAgentSettings,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
             if _response.status_code == 404:
                 raise NotFoundError(
                     headers=dict(_response.headers),

@@ -60,8 +60,14 @@ class AnalyticsClient:
         ----------
         field_groupings : typing.Sequence[ConversationGroupBy]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
-            If empty, all data is aggregated into a single row. |
+            If empty, all data is aggregated into a single row.
+            A conversation with no value for a grouped field is left out of every row. The one
+            exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+            With several groupings, a conversation must have a value for every grouped field to be
+            counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+            few or no rows. Group by fewer fields, or filter, to count those conversations.
             Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
 
         column_definitions : typing.Sequence[ConversationColumnDefinition]
@@ -72,6 +78,10 @@ class AnalyticsClient:
 
         conversation_filter : typing.Optional[ConversationFilter]
             Optional filter applied to refine the conversation data before processing.
+
+            The filter's defaults apply even when it is omitted: simulations and conversations that
+            aren't eligible for billing are left out. To count every conversation, set
+            `simulationFilter` to `ALL` and list every billing status in `billable`.
 
         timezone : typing.Optional[str]
             IANA timezone identifier (e.g., "America/Los_Angeles").
@@ -209,7 +219,7 @@ class AnalyticsClient:
         """
         Export the conversation analytics table to a CSV file.
 
-        This outputs the current table view defined by the request. For most programmatic use cases, prefer `getConversationTable` and format client-side. The CSV format may change and should not be relied upon by code consumers. A maximum of 10,000 rows can be exported at a time.
+        This outputs the current table view defined by the request. For most programmatic use cases, prefer `getConversationTable` and format client-side. The CSV format may change and should not be relied upon by code consumers.
 
         <Note>**Required permission:** `read:conversations`</Note>
 
@@ -217,8 +227,14 @@ class AnalyticsClient:
         ----------
         field_groupings : typing.Sequence[ConversationGroupBy]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
-            If empty, all data is aggregated into a single row. |
+            If empty, all data is aggregated into a single row.
+            A conversation with no value for a grouped field is left out of every row. The one
+            exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+            With several groupings, a conversation must have a value for every grouped field to be
+            counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+            few or no rows. Group by fewer fields, or filter, to count those conversations.
             Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
 
         column_definitions : typing.Sequence[ConversationColumnDefinition]
@@ -229,6 +245,10 @@ class AnalyticsClient:
 
         conversation_filter : typing.Optional[ConversationFilter]
             Optional filter applied to refine the conversation data before processing.
+
+            The filter's defaults apply even when it is omitted: simulations and conversations that
+            aren't eligible for billing are left out. To count every conversation, set
+            `simulationFilter` to `ALL` and list every billing status in `billable`.
 
         timezone : typing.Optional[str]
             IANA timezone identifier (e.g., "America/Los_Angeles").
@@ -313,9 +333,11 @@ class AnalyticsClient:
         time_grouping : typing.Optional[TimeInterval]
             Defines the time interval for grouping data. If specified, data is grouped accordingly based on the time they were created.
              Example: If set to "DAY," data will be aggregated by day.
+            `HOUR` is not supported here, because the agent user filter has no date range.
 
         field_groupings : typing.Optional[typing.Sequence[AgentUserGroupBy]]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
             If omitted or empty, all data is aggregated into a single row.
             `CreatedAt` and `UpdatedAt` are rejected here; group by time with `timeGrouping`.
@@ -388,6 +410,7 @@ class AnalyticsClient:
         ----------
         field_groupings : typing.Sequence[EventGroupBy]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
             If empty, all data is aggregated into a single row.
             Note: The field CreatedAt should not be used here, all the time-based grouping should be done using the timeGrouping field.
@@ -546,8 +569,14 @@ class AsyncAnalyticsClient:
         ----------
         field_groupings : typing.Sequence[ConversationGroupBy]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
-            If empty, all data is aggregated into a single row. |
+            If empty, all data is aggregated into a single row.
+            A conversation with no value for a grouped field is left out of every row. The one
+            exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+            With several groupings, a conversation must have a value for every grouped field to be
+            counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+            few or no rows. Group by fewer fields, or filter, to count those conversations.
             Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
 
         column_definitions : typing.Sequence[ConversationColumnDefinition]
@@ -558,6 +587,10 @@ class AsyncAnalyticsClient:
 
         conversation_filter : typing.Optional[ConversationFilter]
             Optional filter applied to refine the conversation data before processing.
+
+            The filter's defaults apply even when it is omitted: simulations and conversations that
+            aren't eligible for billing are left out. To count every conversation, set
+            `simulationFilter` to `ALL` and list every billing status in `billable`.
 
         timezone : typing.Optional[str]
             IANA timezone identifier (e.g., "America/Los_Angeles").
@@ -711,7 +744,7 @@ class AsyncAnalyticsClient:
         """
         Export the conversation analytics table to a CSV file.
 
-        This outputs the current table view defined by the request. For most programmatic use cases, prefer `getConversationTable` and format client-side. The CSV format may change and should not be relied upon by code consumers. A maximum of 10,000 rows can be exported at a time.
+        This outputs the current table view defined by the request. For most programmatic use cases, prefer `getConversationTable` and format client-side. The CSV format may change and should not be relied upon by code consumers.
 
         <Note>**Required permission:** `read:conversations`</Note>
 
@@ -719,8 +752,14 @@ class AsyncAnalyticsClient:
         ----------
         field_groupings : typing.Sequence[ConversationGroupBy]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
-            If empty, all data is aggregated into a single row. |
+            If empty, all data is aggregated into a single row.
+            A conversation with no value for a grouped field is left out of every row. The one
+            exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+            With several groupings, a conversation must have a value for every grouped field to be
+            counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+            few or no rows. Group by fewer fields, or filter, to count those conversations.
             Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
 
         column_definitions : typing.Sequence[ConversationColumnDefinition]
@@ -731,6 +770,10 @@ class AsyncAnalyticsClient:
 
         conversation_filter : typing.Optional[ConversationFilter]
             Optional filter applied to refine the conversation data before processing.
+
+            The filter's defaults apply even when it is omitted: simulations and conversations that
+            aren't eligible for billing are left out. To count every conversation, set
+            `simulationFilter` to `ALL` and list every billing status in `billable`.
 
         timezone : typing.Optional[str]
             IANA timezone identifier (e.g., "America/Los_Angeles").
@@ -824,9 +867,11 @@ class AsyncAnalyticsClient:
         time_grouping : typing.Optional[TimeInterval]
             Defines the time interval for grouping data. If specified, data is grouped accordingly based on the time they were created.
              Example: If set to "DAY," data will be aggregated by day.
+            `HOUR` is not supported here, because the agent user filter has no date range.
 
         field_groupings : typing.Optional[typing.Sequence[AgentUserGroupBy]]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
             If omitted or empty, all data is aggregated into a single row.
             `CreatedAt` and `UpdatedAt` are rejected here; group by time with `timeGrouping`.
@@ -907,6 +952,7 @@ class AsyncAnalyticsClient:
         ----------
         field_groupings : typing.Sequence[EventGroupBy]
             Specifies the fields by which data should be grouped. Each unique combination forms a row.
+            At most 3 fields.
             If multiple fields are provided, the result is grouped by their unique value combinations.
             If empty, all data is aggregated into a single row.
             Note: The field CreatedAt should not be used here, all the time-based grouping should be done using the timeGrouping field.

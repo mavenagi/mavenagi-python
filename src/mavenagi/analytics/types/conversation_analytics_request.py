@@ -15,6 +15,10 @@ class ConversationAnalyticsRequest(UniversalBaseModel):
     ] = pydantic.Field(default=None)
     """
     Optional filter applied to refine the conversation data before processing.
+    
+    The filter's defaults apply even when it is omitted: simulations and conversations that
+    aren't eligible for billing are left out. To count every conversation, set
+    `simulationFilter` to `ALL` and list every billing status in `billable`.
     """
 
     timezone: typing.Optional[str] = pydantic.Field(default=None)

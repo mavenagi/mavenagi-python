@@ -8,6 +8,7 @@ import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
 from .capability_status import CapabilityStatus
+from .change_author import ChangeAuthor
 
 
 class CapabilityBase(UniversalBaseModel):
@@ -41,6 +42,20 @@ class CapabilityBase(UniversalBaseModel):
     status: CapabilityStatus = pydantic.Field()
     """
     Whether the agent uses this capability, and whether it still exists.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who created the capability. For an intelligent field, who wrote the version this response reads. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the capability, as `updatedAt` dates it. For an intelligent field, who last changed this version. Absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

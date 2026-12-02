@@ -20,6 +20,9 @@ from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel, updat
 from ...core.serialization import FieldMetadata
 from ...intelligent_fields.types.enum_option import EnumOption
 from ...intelligent_fields.types.intelligent_field_type import IntelligentFieldType
+from ...triggers.types.trigger_rate_limit import TriggerRateLimit
+from ...triggers.types.trigger_schedule import TriggerSchedule
+from ...triggers.types.trigger_wait import TriggerWait
 
 
 class CapabilityResponse_Action(UniversalBaseModel):
@@ -55,6 +58,8 @@ class CapabilityResponse_Action(UniversalBaseModel):
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
     status: CapabilityStatus
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
@@ -84,13 +89,20 @@ class CapabilityResponse_Trigger(UniversalBaseModel):
     )
     trigger_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="triggerId")]
     enabled: bool
+    next_fire_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="nextFireAt")] = None
+    timing_active: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="timingActive")] = None
     type: EventTriggerType
     condition: typing.Optional["EventCondition"] = None
+    schedule: typing.Optional[TriggerSchedule] = None
+    wait: typing.Optional[TriggerWait] = None
+    rate_limit: typing_extensions.Annotated[typing.Optional[TriggerRateLimit], FieldMetadata(alias="rateLimit")] = None
     name: str
     description: typing.Optional[str] = None
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
     status: CapabilityStatus
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
@@ -119,8 +131,6 @@ class CapabilityResponse_IntelligentField(UniversalBaseModel):
         typing.Literal["INTELLIGENT_FIELD"], FieldMetadata(alias="capabilityType")
     ] = "INTELLIGENT_FIELD"
     field_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="fieldId")]
-    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
-    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
     entity_type: typing_extensions.Annotated[EntityType, FieldMetadata(alias="entityType")]
     variant_id: typing_extensions.Annotated[typing.Optional[EntityIdWithoutAgent], FieldMetadata(alias="variantId")] = (
         None
@@ -135,6 +145,8 @@ class CapabilityResponse_IntelligentField(UniversalBaseModel):
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
     status: CapabilityStatus
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
@@ -164,6 +176,8 @@ class CapabilityResponse_ConversationKickoff(UniversalBaseModel):
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
     status: CapabilityStatus
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

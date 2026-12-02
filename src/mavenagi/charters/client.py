@@ -72,6 +72,12 @@ class ChartersClient:
         pick only the highest ranked (lowest numerical value) leaf to include in
         the round. userRank may have gaps.
 
+        A charter saved as `ACTIVE` applies to the agent's conversations from its next reply. Create a new
+        charter `INACTIVE` and activate it with `patch` once its manual, precondition and references are
+        complete. An agent has a limit on how many charters can be `ACTIVE` at once. A change into `ACTIVE`
+        past that limit is rejected with a 400 whose message gives the limit; charters that are already
+        `ACTIVE` stay editable. `childrenExclusionPolicy` is not part of this request; set it with `patch`.
+
         <Note>**Required permission:** `edit:agents`</Note>
 
         Parameters
@@ -87,7 +93,7 @@ class ChartersClient:
             Maximum 50 knowledge bases and 50 actions per charter.
 
         name : str
-            Display name for this charter or group.
+            Display name for this charter or group. At most 64 characters; a longer name is rejected with a 400.
 
         parent_charter_id : typing.Optional[EntityId]
             The fully-qualified ID of the parent charter. Send null to place this charter at the
@@ -141,12 +147,14 @@ class ChartersClient:
             names a variant is rejected. An unknown variant is a 404.
 
         description : typing.Optional[str]
-            A plain text description of this charter. If not set, existing description is preserved if present.
+            A plain text description of this charter, at most 1,024 characters. If not set, existing description is preserved if present.
 
         manual : typing.Optional[str]
             Optional additional natural language instruction text when this
             charter matches. Manuals concatenate with ancestor charter manuals
-            before delivery.
+            before delivery. Its length is limited, and a longer manual is
+            rejected with a 400 whose message gives the limit; split longer
+            instructions across charters.
 
             If not set, existing manual is preserved if present.
 
@@ -322,13 +330,13 @@ class ChartersClient:
             The App ID of the charter to update. If not provided, the ID of the calling app will be used.
 
         name : typing.Optional[str]
-            The display name of the charter.
+            The display name of the charter. At most 64 characters.
 
         description : typing.Optional[str]
-            A plain text description. Omit to leave unchanged.
+            A plain text description, at most 1,024 characters. Omit to leave unchanged.
 
         manual : typing.Optional[str]
-            The instruction text. Omit to leave unchanged.
+            The instruction text. Its length is limited; a longer manual is rejected with a 400 whose message gives the limit. Omit to leave unchanged.
 
         parent_charter_id : typing.Optional[EntityId]
             Move this charter to a new parent. Omit to leave the current parent unchanged.
@@ -343,7 +351,8 @@ class ChartersClient:
             wildcard, removing the rule. Omit to leave unchanged.
 
         status : typing.Optional[CharterStatus]
-            The lifecycle status of this charter.
+            The lifecycle status of this charter. A change to `ACTIVE` is rejected with a 400 once the
+            agent has reached its limit of `ACTIVE` charters.
 
         children_exclusion_policy : typing.Optional[CharterChildrenExclusionPolicy]
             Whether this charter's children mutually exclude each other.
@@ -504,7 +513,8 @@ class ChartersClient:
         referenced action IDs and knowledge base IDs to find charters that make
         specific context items available.
 
-        Returns both ACTIVE and INACTIVE charters (DELETED charters are excluded).
+        Returns both ACTIVE and INACTIVE charters (DELETED charters are excluded). Each result is a
+        summary without `description`, `manual`, `references` or `userRank`; read those with `get`.
 
         Results are ordered by the `sort` field (defaults to CreatedAt). Use `sortDesc`
         to control direction (defaults to descending). An empty filter list is
@@ -762,6 +772,12 @@ class AsyncChartersClient:
         pick only the highest ranked (lowest numerical value) leaf to include in
         the round. userRank may have gaps.
 
+        A charter saved as `ACTIVE` applies to the agent's conversations from its next reply. Create a new
+        charter `INACTIVE` and activate it with `patch` once its manual, precondition and references are
+        complete. An agent has a limit on how many charters can be `ACTIVE` at once. A change into `ACTIVE`
+        past that limit is rejected with a 400 whose message gives the limit; charters that are already
+        `ACTIVE` stay editable. `childrenExclusionPolicy` is not part of this request; set it with `patch`.
+
         <Note>**Required permission:** `edit:agents`</Note>
 
         Parameters
@@ -777,7 +793,7 @@ class AsyncChartersClient:
             Maximum 50 knowledge bases and 50 actions per charter.
 
         name : str
-            Display name for this charter or group.
+            Display name for this charter or group. At most 64 characters; a longer name is rejected with a 400.
 
         parent_charter_id : typing.Optional[EntityId]
             The fully-qualified ID of the parent charter. Send null to place this charter at the
@@ -831,12 +847,14 @@ class AsyncChartersClient:
             names a variant is rejected. An unknown variant is a 404.
 
         description : typing.Optional[str]
-            A plain text description of this charter. If not set, existing description is preserved if present.
+            A plain text description of this charter, at most 1,024 characters. If not set, existing description is preserved if present.
 
         manual : typing.Optional[str]
             Optional additional natural language instruction text when this
             charter matches. Manuals concatenate with ancestor charter manuals
-            before delivery.
+            before delivery. Its length is limited, and a longer manual is
+            rejected with a 400 whose message gives the limit; split longer
+            instructions across charters.
 
             If not set, existing manual is preserved if present.
 
@@ -1028,13 +1046,13 @@ class AsyncChartersClient:
             The App ID of the charter to update. If not provided, the ID of the calling app will be used.
 
         name : typing.Optional[str]
-            The display name of the charter.
+            The display name of the charter. At most 64 characters.
 
         description : typing.Optional[str]
-            A plain text description. Omit to leave unchanged.
+            A plain text description, at most 1,024 characters. Omit to leave unchanged.
 
         manual : typing.Optional[str]
-            The instruction text. Omit to leave unchanged.
+            The instruction text. Its length is limited; a longer manual is rejected with a 400 whose message gives the limit. Omit to leave unchanged.
 
         parent_charter_id : typing.Optional[EntityId]
             Move this charter to a new parent. Omit to leave the current parent unchanged.
@@ -1049,7 +1067,8 @@ class AsyncChartersClient:
             wildcard, removing the rule. Omit to leave unchanged.
 
         status : typing.Optional[CharterStatus]
-            The lifecycle status of this charter.
+            The lifecycle status of this charter. A change to `ACTIVE` is rejected with a 400 once the
+            agent has reached its limit of `ACTIVE` charters.
 
         children_exclusion_policy : typing.Optional[CharterChildrenExclusionPolicy]
             Whether this charter's children mutually exclude each other.
@@ -1226,7 +1245,8 @@ class AsyncChartersClient:
         referenced action IDs and knowledge base IDs to find charters that make
         specific context items available.
 
-        Returns both ACTIVE and INACTIVE charters (DELETED charters are excluded).
+        Returns both ACTIVE and INACTIVE charters (DELETED charters are excluded). Each result is a
+        summary without `description`, `manual`, `references` or `userRank`; read those with `get`.
 
         Results are ordered by the `sort` field (defaults to CreatedAt). Use `sortDesc`
         to control direction (defaults to descending). An empty filter list is

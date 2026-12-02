@@ -5,12 +5,14 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.entity_id import EntityId
 from ...commons.types.entity_id_without_agent import EntityIdWithoutAgent
 from ...commons.types.pii_category import PiiCategory
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
 from .agent_environment import AgentEnvironment
+from .agent_migrations import AgentMigrations
 from .agent_prompting import AgentPrompting
 
 
@@ -28,6 +30,27 @@ class Agent(UniversalBaseModel):
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")] = pydantic.Field()
     """
     When the agent was created.
+    """
+
+    updated_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="updatedAt")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    When the agent was last changed, through `patch`, `updateCharterMode`, or a `patchVersionedSettings` write of a setting that isn't versioned on the agent. Staging or publishing a setting versioned on the agent (see `migrations.versionedEntityTypes`) doesn't move it, and neither does a change to the agent's charters, actions, knowledge, or other resources. Maven's own upkeep of the agent, such as recording its default app, does.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who created the agent. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the agent, as `updatedAt` dates it. Absent when no one was recorded.
     """
 
     environment: AgentEnvironment = pydantic.Field()
@@ -55,13 +78,18 @@ class Agent(UniversalBaseModel):
     Shown in Agent Designer as "PII Redaction".
     """
 
+    migrations: AgentMigrations = pydantic.Field()
+    """
+    Where the agent stands in Maven's platform migrations, one field per migration.
+    """
+
     system_fallback_message: typing_extensions.Annotated[
         typing.Optional[str], FieldMetadata(alias="systemFallbackMessage")
     ] = pydantic.Field(default=None)
     """
     Text shown to end users when the system encounters an error while generating a bot response message.
     
-    Omitted while `SYSTEM_FALLBACK_MESSAGE` is in `getVersionedEntityTypes`; read it through `getVersionedSettings`.
+    Omitted while `SYSTEM_FALLBACK_MESSAGE` is in `migrations.versionedEntityTypes`; read it through `getVersionedSettings`, naming an agent variant.
     """
 
     prompting: AgentPrompting = pydantic.Field()

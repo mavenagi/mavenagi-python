@@ -6,6 +6,8 @@ from .enum_option import EnumOption
 from .intelligent_field_base import IntelligentFieldBase
 from .intelligent_field_core import IntelligentFieldCore
 from .intelligent_field_detail_response import IntelligentFieldDetailResponse
+from .intelligent_field_edit import IntelligentFieldEdit
+from .intelligent_field_payload import IntelligentFieldPayload
 from .intelligent_field_request import IntelligentFieldRequest
 from .intelligent_field_response import IntelligentFieldResponse
 from .intelligent_field_type import IntelligentFieldType
@@ -20,6 +22,8 @@ __all__ = [
     "IntelligentFieldBase",
     "IntelligentFieldCore",
     "IntelligentFieldDetailResponse",
+    "IntelligentFieldEdit",
+    "IntelligentFieldPayload",
     "IntelligentFieldRequest",
     "IntelligentFieldResponse",
     "IntelligentFieldType",

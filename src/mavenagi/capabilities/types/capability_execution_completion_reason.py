@@ -14,6 +14,7 @@ CapabilityExecutionCompletionReason = typing.Union[
         "OUTCOME_UNKNOWN",
         "APP_RETRYABLE",
         "APP_REJECTED",
+        "SUPPRESSED",
     ],
     typing.Any,
 ]

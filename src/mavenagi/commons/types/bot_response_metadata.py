@@ -11,7 +11,13 @@ from .source import Source
 
 class BotResponseMetadata(UniversalBaseModel):
     followup_questions: typing_extensions.Annotated[typing.List[str], FieldMetadata(alias="followupQuestions")]
-    sources: typing.List[Source]
+    sources: typing.List[Source] = pydantic.Field()
+    """
+    The knowledge documents the answer's text cites, one per URL. A document without a URL is
+    left out, so this is often empty. For every document the agent reviewed and used, read the
+    `knowledge` item in the message's `logic`, which conversation `get` returns by default.
+    """
+
     language: typing.Optional[str] = pydantic.Field(default=None)
     """
     The language of the message in ISO 639-1 code format

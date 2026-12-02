@@ -579,6 +579,1623 @@ client.actions.delete(
 </dl>
 </details>
 
+## AgentVariants
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">create_or_update</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a new agent variant, optionally based on an existing variant, or updates it if it already exists.
+
+If a baseVariantId is provided, the new variant is forked from the specified base variant: it shares the base's configuration and starts with an empty working set. A variant's base is fixed when it is created: an update must pass the same baseVariantId (or omit it, if the variant has no base), and is otherwise rejected.
+
+Updating an existing agent variant sets its title and description, clearing the description if the request omits it, and leaves its status unchanged. Updating a deleted one resurrects it in place as an ACTIVE variant, keeping its original ID, creation metadata, and configuration. Creating or resurrecting a variant needs an ACTIVE base (reason `VARIANT_NOT_ACTIVE` otherwise), so resurrect a deleted base variant before its children. Updating an existing variant doesn't, so a retried create still succeeds after its base is archived.
+
+Creating or resurrecting a variant is rejected with reason `VARIANT_LIMIT_REACHED` while the agent is at its limit of ACTIVE variants (25 by default; the error message gives the agent's limit). Archived and deleted variants don't count, so archive one to make room. Updating an existing ACTIVE variant isn't limited.
+
+The response includes the details of the created or updated agent variant.
+
+<Note>**Required permission:** `edit:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.commons import EntityIdBase, EntityIdWithoutAgent
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.create_or_update(
+    base_variant_id=EntityIdWithoutAgent(
+        reference_id="variant_456",
+        app_id="zendesk",
+        type="AGENT_VARIANT",
+    ),
+    variant_id=EntityIdBase(
+        reference_id="variant_789",
+    ),
+    title="Support agent Working 2",
+    description="",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_id:** `EntityIdBase` — A reference ID for the agent variant to be created or updated.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**title:** `str` — The agent variant's title. Must not be blank.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**base_variant_id:** `typing.Optional[EntityIdWithoutAgent]` — ID that uniquely identifies an optional base agent variant to fork from. If empty, a new variant is created.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — The agent variant's description. Omit for none. On an update, omitting it clears the stored description.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">list</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+List all agent variants for an agent
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.list(
+    page=0,
+    size=20,
+    sort_desc=True,
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**page:** `typing.Optional[int]` — Page number to return, defaults to 0
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**size:** `typing.Optional[int]` — The size of the page to return, defaults to 20. Max 1000.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**sort_desc:** `typing.Optional[bool]` — Whether to sort descending, defaults to true
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">search</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Search an agent's variants, most recently updated first by default. A variant must match every filter given; omitting `filter` returns every ACTIVE variant.
+
+Each result carries the variant's traffic in the agent's latest traffic configuration revision and the number of edits staged in its working set.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.agent_variants import AgentVariantFilter
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.search(
+    filter=AgentVariantFilter(
+        live=True,
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**sort:** `typing.Optional[AgentVariantSortField]` — The field to sort by. Defaults to UpdatedAt, and `sortDesc` to true.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**filter:** `typing.Optional[AgentVariantFilter]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**page:** `typing.Optional[int]` — Page number to return, defaults to 0
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**size:** `typing.Optional[int]` — The size of the page to return, defaults to 20. Max 1000.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**sort_desc:** `typing.Optional[bool]` — Whether to sort descending, defaults to true
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">get</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Retrieve the details of a specific agent variant by its ID
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.get(
+    variant_reference_id="variantReferenceId_123",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant to retrieve.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant to get. If not provided the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">patch</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Update a specific agent variant's metadata, such as description or status. The request body can include any of the updatable fields.
+
+A deleted variant can't be patched (reason `VARIANT_NOT_ACTIVE`). Bring it back with createOrUpdate instead, which resurrects it (its base, if it has one, must be ACTIVE).
+
+Setting an archived variant's status back to ACTIVE is rejected with reason `VARIANT_LIMIT_REACHED` while the agent is at its limit of ACTIVE variants.
+
+<Note>**Required permission:** `edit:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.patch(
+    variant_reference_id="variantReferenceId",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant to patch.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**title:** `typing.Optional[str]` — A new title for the agent variant. Omit to leave it unchanged. It can't be blank, and it can't be removed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — An optional description for the agent variant. Can be set to null to remove.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**status:** `typing.Optional[AgentVariantStatus]` — The new status of the agent variant, ACTIVE or INACTIVE. DELETED is rejected; use delete instead.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant field to patch. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">update_traffic_config</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Adds a new traffic configuration revision for the agent in the request context. Traffic
+configuration is agent-wide: each rule names the variant it routes to, and the rules
+together define how the agent's live traffic is split across its variants.
+
+Revisions are never overwritten in place: each call inserts a new revision as the successor to the agent's current one. `expectedRevisionSequence` is required once a revision already exists and acts as a compare-and-swap guard -- it must match the agent's current revision sequence or the call is rejected, ensuring only one caller's update is accepted as the successor to the revision it actually observed.
+
+Every rule's variant must be ACTIVE and have no staged edits in its working set (`VARIANT_HAS_STAGED_EDITS`), even at 0%. The rules must route all of the agent's traffic: their percentages sum to 100, so an empty list is rejected. A revision holds only the split; there is no production or default variant, and a read or write that names no variant is rejected while its entity type is versioned (`VARIANT_REQUIRED`).
+
+Traffic can be changed only while at least one entity type is versioned for the agent (see the agent's `migrations.versionedEntityTypes`). Otherwise the call is rejected with 501.
+
+Shown in Agent Designer as "Traffic Control".
+
+<Note>**Required permission:** `edit:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.agent_variants import TrafficRule
+from mavenagi.commons import EntityId
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.update_traffic_config(
+    rules=[
+        TrafficRule(
+            variant_id=EntityId(
+                organization_id="organizationId",
+                agent_id="agentId",
+                type="AGENT",
+                app_id="appId",
+                reference_id="x",
+            ),
+            percentage=1.1,
+            condition="condition",
+        ),
+        TrafficRule(
+            variant_id=EntityId(
+                organization_id="organizationId",
+                agent_id="agentId",
+                type="AGENT",
+                app_id="appId",
+                reference_id="x",
+            ),
+            percentage=1.1,
+            condition="condition",
+        ),
+    ],
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**rules:** `typing.Sequence[TrafficRule]` — The list of traffic rules to define how traffic is routed to the agent variant.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_revision_sequence:** `typing.Optional[int]` — The revision sequence number the caller last observed. Required once a traffic configuration already exists for the agent; acts as a compare-and-swap guard so a stale caller can't blindly overwrite a revision it never observed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">get_traffic_config</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Get a specific traffic configuration revision of the agent in the request context.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.get_traffic_config(
+    traffic_config_reference_id="trafficConfigReferenceId",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**traffic_config_reference_id:** `str` — The unique identifier of the traffic configuration to retrieve.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**traffic_config_app_id:** `typing.Optional[str]` — The App ID of the traffic configuration to retrieve. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">get_active_traffic_config</a>()</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Get the traffic configuration currently routing live traffic for the agent in the request context.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.get_active_traffic_config()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">list_traffic_configs</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+List the traffic configuration revisions of the agent in the request context, newest first by default.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.list_traffic_configs()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**page:** `typing.Optional[int]` — Page number to return, defaults to 0
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**size:** `typing.Optional[int]` — The size of the page to return, defaults to 20. Max 1000.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**sort_desc:** `typing.Optional[bool]` — Whether to sort descending (newest revision first), defaults to true
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">get_entity_edit</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Get the edit staged for one entity in an agent variant's working set. A 404 means nothing is staged for it. `entityId.type` must be `INTELLIGENT_FIELD` or `CHARTER`; any other type is rejected with a 400. A versioned agent setting's staged edit is read with `getSettingEdit`.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.commons import EntityIdWithoutAgent
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.get_entity_edit(
+    variant_reference_id="variantReferenceId",
+    entity_id=EntityIdWithoutAgent(
+        type="AGENT",
+        app_id="appId",
+        reference_id="x",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**entity_id:** `EntityIdWithoutAgent` — The entity whose staged edit to get.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">get_setting_edit</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Get the edit staged for one versioned agent setting in an agent variant's working set, the `getEntityEdit` counterpart for settings. A 404 means nothing is staged for it.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.get_setting_edit(
+    variant_reference_id="variantReferenceId",
+    setting="SYSTEM_FALLBACK_MESSAGE",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**setting:** `AgentSettingName` — The setting whose staged edit to get.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">diff_working_set</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Shows what committing an agent variant's working set would change. For each intelligent field that would change, returns one `IntelligentFieldDiff`, and for each charter one `CharterDiff`: `before` is it as the variant's snapshot has it, and `after` is it once the staged edits are applied. Each list is ordered as `compare` orders it. `agentSettings` holds the versioned agent settings the same way, and is absent when the working set changes none.
+
+A field or charter the working set deletes is `deleted`. One created and deleted within the same working set doesn't appear.
+
+To read one entity's staged edit, use `getEntityEdit`, or `getSettingEdit` for a versioned agent setting.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.diff_working_set(
+    variant_reference_id="variantReferenceId",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant whose working set to diff.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">discard_edits</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Discards every edit staged in an agent variant's working set, returning the variant to its
+committed configuration. Unrecoverable: the discarded edits are gone.
+
+Succeeds with the variant unchanged when the working set is already empty. Published
+versions of the affected entities are untouched -- only the staged edits are removed.
+
+Pass `expectedWorkingSetRevision` to discard only what you last read: if an edit was staged
+since, the request fails with reason `STALE_WORKING_SET` and nothing is discarded. An
+empty working set succeeds whatever revision is passed, so resending a discard is safe.
+
+<Note>**Required permission:** `edit:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.discard_edits(
+    variant_reference_id="variantReferenceId_123",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant whose working set should be discarded.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant to discard edits for. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_working_set_revision:** `typing.Optional[int]` — The variant's `workingSetRevision` as last read. If given and the working set has changed since, the request is rejected with reason `STALE_WORKING_SET`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">delete</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Delete an agent variant, and every variant forked from it. A deleted variant is marked DELETED, not erased: `createOrUpdate` with the same ID resurrects it with its configuration. Rejected while the variant has live traffic (reason `CANNOT_ARCHIVE_LIVE_VARIANT`) or while any variant forked from it is ACTIVE.
+
+<Note>**Required permission:** `edit:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.delete(
+    variant_reference_id="variantReferenceId_123",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant to delete.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant field to delete. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">commit</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Commits the source variant's staged edits: creates a new agent variant, named by `newVariantId`, whose configuration is the source's plus the edits staged in its working set. The source keeps its own configuration. The response describes the new variant.
+
+The new variant's base is the source's base, even if that base has since been archived, so it takes the source's place next to the same variants. Its `committedFromVariantId` names the source. It's created in the calling app. By default the source's working set is cleared; pass `clearWorkingSet: false` to keep it.
+
+Pass `archiveSource: true` to replace the source: the source is archived in the same transaction that creates the new variant, so either both happen or neither does. The source then no longer counts toward the agent's limit of ACTIVE variants, so a replace succeeds at the limit.
+
+Mint a new `newVariantId` for each commit. A request naming a variant that already exists, deleted ones included, is rejected, so a resend after a lost response fails with `VARIANT_ALREADY_EXISTS`: read the variant by `newVariantId` to see what the first attempt committed.
+
+Rejections:
+- `VARIANT_NOT_ACTIVE`: the source is archived or deleted.
+- `STALE_WORKING_SET`: `expectedWorkingSetRevision` isn't the source's current `workingSetRevision`. Re-read the working set and retry.
+- `WORKING_SET_HAS_UNVERSIONED_EDITS`: the working set holds edits of an entity type or agent setting that isn't versioned for the agent now. This can only happen after Maven turns versioning off for the agent; contact Maven support.
+- `NOTHING_TO_COMMIT`: the staged edits don't change the source's configuration.
+- `VARIANT_ALREADY_EXISTS`: a variant named `newVariantId` already exists.
+- `CANNOT_ARCHIVE_LIVE_VARIANT`: `archiveSource` is true and the source has live traffic, so it can't be archived. Move its traffic elsewhere, or commit without `archiveSource`.
+- `VARIANT_LIMIT_REACHED`: the agent is at its limit of ACTIVE variants (25 by default; the error message gives the agent's limit), and the new variant would exceed it. A commit with `archiveSource: true` doesn't add one, so it isn't refused at the limit. Otherwise, archive or delete a variant, then retry.
+
+`archiveSource: true` can't be combined with `clearWorkingSet: false` (a 400 with no reason), since the kept edits would be left on an archived variant.
+
+Shown in Agent Designer as "Publish".
+
+<Note>**Required permission:** `edit:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.commons import EntityIdBase
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.commit(
+    variant_reference_id="variantReferenceId",
+    new_variant_id=EntityIdBase(
+        reference_id="x",
+    ),
+    expected_working_set_revision=1000000,
+    title="title",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `str` — The referenceId of the agent variant whose staged edits to commit.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**new_variant_id:** `EntityIdBase` — The reference ID for the new variant, minted by the caller. Must not name an existing variant. Up to 64 characters of a-z, A-Z, 0-9, underscores and dashes, as for createOrUpdate.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**expected_working_set_revision:** `int` — The source's `workingSetRevision` as last read, from the variant or its working set. If edits were staged since, the request is rejected with reason `STALE_WORKING_SET`. Must be at least 1, since staging an edit advances the revision.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**title:** `str` — The new variant's title. Must not be blank.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**app_id:** `typing.Optional[str]` — The App ID of the agent variant to commit. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — The new variant's description, e.g. release notes. Omit for none.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**clear_working_set:** `typing.Optional[bool]` — Whether to clear the source's working set. Defaults to true. Set false to commit a clean copy, e.g. for a simulator, while the user keeps editing the source.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**archive_source:** `typing.Optional[bool]` — Whether to archive the source in the same transaction, so the new variant replaces it. Defaults to false. Rejected with reason `CANNOT_ARCHIVE_LIVE_VARIANT` if the source has live traffic. Can't be combined with `clearWorkingSet: false` (a 400), since the kept edits would be left on an archived variant.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agent_variants.<a href="src/mavenagi/agent_variants/client.py">compare</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Compares the intelligent fields, charters and versioned agent settings in two variants' snapshots: what changed going from `fromVariantId`, the baseline, to `toVariantId`, as `git diff <from> <to>` reads. So comparing from a variant's `baseVariantId` to the variant shows what the variant changed. Staged edits aren't included; diff those with `diffWorkingSet`.
+
+Each field that differs is one `IntelligentFieldDiff`, and each charter one `CharterDiff`, oldest change first: `before` is it as `fromVariantId` has it and `after` as `toVariantId` has it. `agentSettings` holds every versioned agent setting on each side when any differs, and is absent when none does. A field or charter at a DELETED version counts as absent, so one deleted in `toVariantId` is `deleted`.
+
+`entityId` narrows the differences to one intelligent field or charter, and `setting` to one versioned agent setting; naming both is rejected with a 400.
+
+Either variant can be archived or deleted. Comparing a variant with itself returns no differences.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.commons import EntityIdWithoutAgent
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agent_variants.compare(
+    from_variant_id=EntityIdWithoutAgent(
+        reference_id="variant_123",
+        app_id="zendesk",
+        type="AGENT_VARIANT",
+    ),
+    to_variant_id=EntityIdWithoutAgent(
+        reference_id="variant_456",
+        app_id="zendesk",
+        type="AGENT_VARIANT",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**from_variant_id:** `EntityIdWithoutAgent` — The variant to compare from, the baseline. Each difference's `before` is the field as this variant has it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**to_variant_id:** `EntityIdWithoutAgent` — The variant to compare to. Each difference's `after` is the field as this variant has it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**entity_id:** `typing.Optional[EntityIdWithoutAgent]` — The unique identifier of an entity to filter the differences for, so `agentSettings` is absent. Can't be combined with `setting`. If neither is provided, all differences will be returned.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**setting:** `typing.Optional[AgentSettingName]` — The one versioned agent setting to filter the differences for, so `intelligentFields` and `charters` are empty. Can't be combined with `entityId`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Agents
 <details><summary><code>client.agents.<a href="src/mavenagi/agents/client.py">search</a>(...)</code></summary>
 <dl>
@@ -1050,7 +2667,18 @@ client.agents.patch(
 <dl>
 <dd>
 
-**enabled_pii_categories:** `typing.Optional[typing.Set[PiiCategory]]` — The PII categories that are enabled for the agent.
+**enabled_pii_categories:** `typing.Optional[typing.Set[PiiCategory]]` 
+
+The PII categories that are enabled for the agent. The set replaces the agent's
+current categories: to add one, read the agent and send its current set plus the new one.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**migrations:** `typing.Optional[AgentMigrationsPatch]` — Changes to where the agent stands in Maven's platform migrations. See `Agent.migrations`.
     
 </dd>
 </dl>
@@ -1062,7 +2690,7 @@ client.agents.patch(
 
 The system fallback message.
 
-Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+Rejected with reason `VARIANT_REQUIRED` while `SYSTEM_FALLBACK_MESSAGE` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
     
 </dd>
 </dl>
@@ -1118,7 +2746,7 @@ Instructions to an LLM that writes the reply when the user's message is blocked 
 
 A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
 
-Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in `getVersionedEntityTypes`; set it through `patchVersionedSettings`.
+Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
     
 </dd>
 </dl>
@@ -1235,6 +2863,232 @@ client.agents.delete(
 </dl>
 </details>
 
+<details><summary><code>client.agents.<a href="src/mavenagi/agents/client.py">get_versioned_settings</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+
+Name a variant exactly when a setting is versioned on the agent (listed in its
+`migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
+variant is named. Each versioned setting is returned as the variant sees it, its staged
+edit over its published snapshot; the rest as the agent holds them.
+
+<Note>**Required permission:** `read:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agents.get_versioned_settings(
+    organization_reference_id="organizationReferenceId",
+    agent_reference_id="agentReferenceId",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**organization_reference_id:** `str` — The ID of the organization.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**agent_reference_id:** `str` — The ID of the agent.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**variant_reference_id:** `typing.Optional[str]` — The agent variant to read the settings through, by reference ID.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**variant_app_id:** `typing.Optional[str]` — The App ID of the agent variant reference. If not provided, the ID of the calling app will be used.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.agents.<a href="src/mavenagi/agents/client.py">patch_versioned_settings</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+Only the specified fields change; a null value clears one.
+
+A specified setting that is versioned on the agent is staged in the named variant, live once
+the variant is published; the rest are updated on the agent directly. The variant rule of
+`getVersionedSettings` applies to the specified settings (to all, when none is specified).
+The response is what `getVersionedSettings` returns for the same variant; with none named,
+versioned settings are omitted.
+
+<Note>**Required permission:** `edit:agents`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.agents.patch_versioned_settings(
+    organization_reference_id="organizationReferenceId",
+    agent_reference_id="agentReferenceId",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**organization_reference_id:** `str` — The ID of the organization.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**agent_reference_id:** `str` — The ID of the agent.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**variant_id:** `typing.Optional[EntityIdWithoutAgent]` — The agent variant to stage the settings in.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**system_fallback_message:** `typing.Optional[str]` — Text shown to end users when the system encounters an error while generating a bot response message.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**content_safety_violation_response_prompt_text:** `typing.Optional[str]` 
+
+Instructions to an LLM that writes the reply when the user's message is blocked for harmful content (hate, self-harm, sexual or violence). The LLM sees only these instructions and the blocked message, not the agent's charters, knowledge or earlier messages. To send fixed wording, say so in the instructions, for example `Always reply with exactly: "…"`.
+
+A message flagged as a prompt attack always gets the default reply, even when it was also flagged for harmful content. So does every blocked message while this is not set.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Analytics
 <details><summary><code>client.analytics.<a href="src/mavenagi/analytics/client.py">get_conversation_table</a>(...)</code></summary>
 <dl>
@@ -1330,8 +3184,14 @@ client.analytics.get_conversation_table(
 **field_groupings:** `typing.Sequence[ConversationGroupBy]` 
 
 Specifies the fields by which data should be grouped. Each unique combination forms a row.
+At most 3 fields.
 If multiple fields are provided, the result is grouped by their unique value combinations.
-If empty, all data is aggregated into a single row. |
+If empty, all data is aggregated into a single row.
+A conversation with no value for a grouped field is left out of every row. The one
+exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+With several groupings, a conversation must have a value for every grouped field to be
+counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+few or no rows. Group by fewer fields, or filter, to count those conversations.
 Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
     
 </dd>
@@ -1356,7 +3216,13 @@ Note: The field `CreatedAt` should not be used here, all time-based grouping sho
 <dl>
 <dd>
 
-**conversation_filter:** `typing.Optional[ConversationFilter]` — Optional filter applied to refine the conversation data before processing.
+**conversation_filter:** `typing.Optional[ConversationFilter]` 
+
+Optional filter applied to refine the conversation data before processing.
+
+The filter's defaults apply even when it is omitted: simulations and conversations that
+aren't eligible for billing are left out. To count every conversation, set
+`simulationFilter` to `ALL` and list every billing status in `billable`.
     
 </dd>
 </dl>
@@ -1495,7 +3361,7 @@ client.analytics.get_conversation_chart(
 
 Export the conversation analytics table to a CSV file.
 
-This outputs the current table view defined by the request. For most programmatic use cases, prefer `getConversationTable` and format client-side. The CSV format may change and should not be relied upon by code consumers. A maximum of 10,000 rows can be exported at a time.
+This outputs the current table view defined by the request. For most programmatic use cases, prefer `getConversationTable` and format client-side. The CSV format may change and should not be relied upon by code consumers.
 
 <Note>**Required permission:** `read:conversations`</Note>
 </dd>
@@ -1564,8 +3430,14 @@ client.analytics.export_conversation_table(
 **field_groupings:** `typing.Sequence[ConversationGroupBy]` 
 
 Specifies the fields by which data should be grouped. Each unique combination forms a row.
+At most 3 fields.
 If multiple fields are provided, the result is grouped by their unique value combinations.
-If empty, all data is aggregated into a single row. |
+If empty, all data is aggregated into a single row.
+A conversation with no value for a grouped field is left out of every row. The one
+exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+With several groupings, a conversation must have a value for every grouped field to be
+counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+few or no rows. Group by fewer fields, or filter, to count those conversations.
 Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
     
 </dd>
@@ -1590,7 +3462,13 @@ Note: The field `CreatedAt` should not be used here, all time-based grouping sho
 <dl>
 <dd>
 
-**conversation_filter:** `typing.Optional[ConversationFilter]` — Optional filter applied to refine the conversation data before processing.
+**conversation_filter:** `typing.Optional[ConversationFilter]` 
+
+Optional filter applied to refine the conversation data before processing.
+
+The filter's defaults apply even when it is omitted: simulations and conversations that
+aren't eligible for billing are left out. To count every conversation, set
+`simulationFilter` to `ALL` and list every billing status in `billable`.
     
 </dd>
 </dl>
@@ -1702,6 +3580,7 @@ Only the `count` metric is supported for agent user tables, so each table will h
 
 Defines the time interval for grouping data. If specified, data is grouped accordingly based on the time they were created.
  Example: If set to "DAY," data will be aggregated by day.
+`HOUR` is not supported here, because the agent user filter has no date range.
     
 </dd>
 </dl>
@@ -1712,6 +3591,7 @@ Defines the time interval for grouping data. If specified, data is grouped accor
 **field_groupings:** `typing.Optional[typing.Sequence[AgentUserGroupBy]]` 
 
 Specifies the fields by which data should be grouped. Each unique combination forms a row.
+At most 3 fields.
 If multiple fields are provided, the result is grouped by their unique value combinations.
 If omitted or empty, all data is aggregated into a single row.
 `CreatedAt` and `UpdatedAt` are rejected here; group by time with `timeGrouping`.
@@ -1830,7 +3710,8 @@ client.analytics.get_event_table(
 
 **field_groupings:** `typing.Sequence[EventGroupBy]` 
 
-Specifies the fields by which data should be grouped. Each unique combination forms a row. 
+Specifies the fields by which data should be grouped. Each unique combination forms a row.
+At most 3 fields.
 If multiple fields are provided, the result is grouped by their unique value combinations. 
 If empty, all data is aggregated into a single row. 
 Note: The field CreatedAt should not be used here, all the time-based grouping should be done using the timeGrouping field.
@@ -2107,6 +3988,31 @@ client.app_directory.search()
 <dd>
 
 Gets an app and its installation status for the agent.
+
+Before installing, read `installationInstructions` for what to gather and set up first, and
+`settingsSchema` for the settings `install` takes.
+
+Installing is often not the last step. Once the app is installed:
+
+1. Follow `instructions`, the app's post-install steps, filled in for this agent. They can
+   name changes to make in the other system, such as a webhook to add.
+2. Each `settingsSchema` entry of type `oauth`, including one nested in a `section`, needs a
+   person to sign in to the other system, which the API cannot do. Ask someone with access to
+   it to open the agent in Agent Designer, go to **Apps**, open this app and click
+   **Connect**. Its value sits at the same path in `settings` as the entry in the schema:
+   `settings.<key>`, or `settings.<section key>.<key>` inside a section. It is connected once
+   that value has an `accessToken` (returned redacted). `status.ok: false` means the
+   connection failed and needs **Reconnect**; a missing value means it was never connected.
+   Connecting re-runs the app's postInstall hook.
+3. An app that imports knowledge creates knowledge bases under its own `appId`, often only
+   once its connection works. Find them with `knowledge.searchKnowledgeBases`, request body
+   `{"filter": {"appIds": [appId]}}`. Check each import with
+   `knowledge.listKnowledgeBaseVersions`: pass the returned `knowledgeBaseId.referenceId` as
+   `knowledgeBaseReferenceId` and the same `appId`. `IN_PROGRESS` is still running,
+   `SUCCEEDED` is done, `FAILED` needs a look, and `CANCELED` was stopped by a cancel request.
+   Both calls need `read:agents`, which a caller holding only app permissions lacks.
+
+<Note>**Required permission:** `read:apps`</Note>
 </dd>
 </dl>
 </dd>
@@ -2180,7 +4086,15 @@ client.app_directory.get(
 <dl>
 <dd>
 
-Installs the app on the agent, or updates settings for an existing installation. Re-runs the postInstall lifecycle hook on each call.
+Installs the app on the agent, or updates settings for an existing installation. Re-runs the
+postInstall lifecycle hook on each call. Returns the app as `get` does once the install is
+done, with its settings and post-install `instructions` filled in for the agent.
+
+The app may not work yet. Finish its setup as `get` describes: follow `instructions`, hand
+each `oauth` setting to a person to connect in Agent Designer, and check any knowledge
+import.
+
+<Note>**Required permission:** `install:apps`</Note>
 </dd>
 </dl>
 </dd>
@@ -2238,9 +4152,28 @@ The app's configuration, as an object keyed by setting key.
 The keys and accepted values are defined by the app itself: fetch the app with
 `get` and read its `settingsSchema`, where every entry carries a `key`, a `type`, and
 whether it is `required`. Values are merged into the installation's existing settings:
-keys you omit keep their stored value, and the server does not currently reject an unknown
-key or require an entry the schema marks `required`. Sending an empty object installs an
-app that declares no settings.
+keys you omit keep their stored value. The server does not currently reject an unknown key.
+
+After the merge, the settings must satisfy the schema, or the request fails with a 400 and
+nothing is saved. The error lists every problem as `<path>: <message>` (for example
+`Invalid settings: apiKey: required; auth.region: Must be us or eu`), with each entry
+named by its path (`apiKey`, `auth.region`, `rules[0].team`), so one corrected request
+can fix them all. The checks are:
+
+- Every entry marked `required` has a value. `null`, `""` and `[]` count as missing. An
+  entry you leave out that has a `defaultValue` counts as set, but sending it empty does
+  not. `oauth` and `image` entries are never required here, because they are set up
+  apart from this request.
+- Every value matches each of its entry's `validations` patterns. The message is the
+  pattern's `errorMessage`. For an `array`, each item is checked. Patterns run with RE2
+  syntax, so one that uses a lookaround or a backreference is not checked here.
+- A `jsonSchema` entry's value is valid against the entry's `jsonSchema`. A schema that
+  uses `pattern` or `patternProperties` anywhere is not checked here.
+- A `oneOf` value's `type` names one of the entry's options. The message lists them.
+
+Inside a `oneOf`, only the fields of the option its `type` selects are checked, and inside
+a `complexarray` each item's fields are. Sending an empty object installs an app with no
+required settings.
 
 Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
 no-op that keeps the stored value, so a settings object can be read, edited and written
@@ -2256,11 +4189,14 @@ The value's JSON type follows the entry's `type`:
 | `array` | list of strings |
 | `complexarray` | list of objects |
 | `oneOf`, `jsonSchema` | object matching the entry's schema |
-| `image` | omitted — see below |
+| `section` | object keyed by the section's field keys |
+| `oauth`, `image` | omitted (see below) |
 
 `image` entries are file settings. Do not send their bytes here: upload them first with
 `getSettingUploadUrl` using the same setting key, and the stored file is picked up
-automatically. `section` entries are layout only and take no value.
+automatically. To remove an image, send an empty string for its key. A URL string sent for
+an `image` key is stored, but the next read replaces it with a link to a file that was never
+uploaded, so the image appears broken. A person connects `oauth` entries after install.
 
 ```json
 {
@@ -2463,6 +4399,12 @@ client.app_directory.get_setting_download_url(
 <dd>
 
 Gets a presigned url for uploading a file app setting before installation.
+Upload the file by sending its bytes in an HTTP PUT to the returned url.
+The file must be a PNG, JPEG or web font of at most 2 MB. Once uploaded, it is read back
+as the key's value, including for a key that was cleared.
+
+`settingsKey` is the setting's full path in the app's settings schema. For an image inside a
+`section`, join the section's key and the image's key with a dot, such as `branding.logo`.
 </dd>
 </dl>
 </dd>
@@ -2566,6 +4508,8 @@ client.app_directory.get_setting_upload_url(
 
 Search for app settings which have the `$index` key set to the provided value.
 
+Searches only the installations of the calling app, the app whose credentials make the request.
+
 You can set the `$index` key using the Update app settings API.
 
 <Warning>This API currently requires an organization ID and agent ID for any agent which is installed on the app. This requirement will be removed in a future update.</Warning>
@@ -2642,7 +4586,10 @@ client.app_settings.search(
 <dl>
 <dd>
 
-Get app settings set during installation
+Get the settings of the calling app's installation on the agent. The calling app is the app
+whose credentials make the request, so this cannot read another app's settings. Returns 404
+when the calling app is not installed on the agent. To read another app's settings, use the
+app directory `get` endpoint with that app's ID.
 </dd>
 </dl>
 </dd>
@@ -2706,7 +4653,11 @@ client.app_settings.get()
 <dl>
 <dd>
 
-Update app settings. Performs a merge of the provided settings with the existing app settings.
+Update the settings of the calling app's installation on the agent. The calling app is the
+app whose credentials make the request, so this cannot change another app's settings. To
+change another app's settings, use the app directory `install` endpoint with that app's ID.
+
+Performs a merge of the provided settings with the existing app settings.
 
 - If a new key is provided, it will be added to the app settings.
 - If an existing key is provided, it will be updated.
@@ -3865,6 +5816,12 @@ for leaf charters as we enforce mutual exclusion among the leafs and
 pick only the highest ranked (lowest numerical value) leaf to include in
 the round. userRank may have gaps.
 
+A charter saved as `ACTIVE` applies to the agent's conversations from its next reply. Create a new
+charter `INACTIVE` and activate it with `patch` once its manual, precondition and references are
+complete. An agent has a limit on how many charters can be `ACTIVE` at once. A change into `ACTIVE`
+past that limit is rejected with a 400 whose message gives the limit; charters that are already
+`ACTIVE` stay editable. `childrenExclusionPolicy` is not part of this request; set it with `patch`.
+
 <Note>**Required permission:** `edit:agents`</Note>
 </dd>
 </dl>
@@ -3955,7 +5912,7 @@ Maximum 50 knowledge bases and 50 actions per charter.
 <dl>
 <dd>
 
-**name:** `str` — Display name for this charter or group.
+**name:** `str` — Display name for this charter or group. At most 64 characters; a longer name is rejected with a 400.
     
 </dd>
 </dl>
@@ -4049,7 +6006,7 @@ names a variant is rejected. An unknown variant is a 404.
 <dl>
 <dd>
 
-**description:** `typing.Optional[str]` — A plain text description of this charter. If not set, existing description is preserved if present.
+**description:** `typing.Optional[str]` — A plain text description of this charter, at most 1,024 characters. If not set, existing description is preserved if present.
     
 </dd>
 </dl>
@@ -4061,7 +6018,9 @@ names a variant is rejected. An unknown variant is a 404.
 
 Optional additional natural language instruction text when this
 charter matches. Manuals concatenate with ancestor charter manuals
-before delivery.
+before delivery. Its length is limited, and a longer manual is
+rejected with a 400 whose message gives the limit; split longer
+instructions across charters.
 
 If not set, existing manual is preserved if present.
 
@@ -4290,7 +6249,7 @@ client.charters.patch(
 <dl>
 <dd>
 
-**name:** `typing.Optional[str]` — The display name of the charter.
+**name:** `typing.Optional[str]` — The display name of the charter. At most 64 characters.
     
 </dd>
 </dl>
@@ -4298,7 +6257,7 @@ client.charters.patch(
 <dl>
 <dd>
 
-**description:** `typing.Optional[str]` — A plain text description. Omit to leave unchanged.
+**description:** `typing.Optional[str]` — A plain text description, at most 1,024 characters. Omit to leave unchanged.
     
 </dd>
 </dl>
@@ -4306,7 +6265,7 @@ client.charters.patch(
 <dl>
 <dd>
 
-**manual:** `typing.Optional[str]` — The instruction text. Omit to leave unchanged.
+**manual:** `typing.Optional[str]` — The instruction text. Its length is limited; a longer manual is rejected with a 400 whose message gives the limit. Omit to leave unchanged.
     
 </dd>
 </dl>
@@ -4340,7 +6299,10 @@ wildcard, removing the rule. Omit to leave unchanged.
 <dl>
 <dd>
 
-**status:** `typing.Optional[CharterStatus]` — The lifecycle status of this charter.
+**status:** `typing.Optional[CharterStatus]` 
+
+The lifecycle status of this charter. A change to `ACTIVE` is rejected with a 400 once the
+agent has reached its limit of `ACTIVE` charters.
     
 </dd>
 </dl>
@@ -4542,7 +6504,8 @@ Search for charters matching the provided filters. Supports filtering by
 referenced action IDs and knowledge base IDs to find charters that make
 specific context items available.
 
-Returns both ACTIVE and INACTIVE charters (DELETED charters are excluded).
+Returns both ACTIVE and INACTIVE charters (DELETED charters are excluded). Each result is a
+summary without `description`, `manual`, `references` or `userRank`; read those with `get`.
 
 Results are ordered by the `sort` field (defaults to CreatedAt). Use `sortDesc`
 to control direction (defaults to descending). An empty filter list is
@@ -5019,6 +6982,9 @@ Only required if the ask request wishes to supply conversation level data or whe
 
 Conversations can not be modified using this API. If the conversation already exists then the existing conversation will be returned.
 
+The conversation belongs to the calling app. Whether it is a simulation is fixed here, when it is created: pass
+`simulationContext` to make it one.
+
 After initialization,
 - metadata can be changed using the `updateConversationMetadata` API.
 - messages can be added to the conversation with the `appendNewMessages` or `ask` APIs.
@@ -5123,7 +7089,8 @@ client.conversation.initialize(
 
 Additional context used for simulation runs. When provided, this conversation will be treated as a simulation and
 may only be created by apps with the appropriate permission. Simulation conversations are excluded from normal
-search results unless explicitly included via the `simulationFilter` field.
+search results unless explicitly included via the `simulationFilter` field. It applies only when the conversation
+is created: initializing an existing conversation with it does not turn that conversation into a simulation.
     
 </dd>
 </dl>
@@ -5439,7 +7406,7 @@ client.conversation.get(
 <dl>
 <dd>
 
-**include_logic:** `typing.Optional[bool]` — Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller.
+**include_logic:** `typing.Optional[bool]` — Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. Its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
     
 </dd>
 </dl>
@@ -5689,6 +7656,16 @@ client.conversation.append_new_messages(
 Get an answer from Maven for a given user question. If the user question or its answer already exists,
 they will be reused and will not be updated. Messages do not allow modification once generated.
 
+If no conversation with this ID exists for the calling app, `ask` creates one, and it is live, not a simulation:
+its actions run against real systems. To test without acting on real systems, call `initialize` first with a
+`simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses the calling app only, so
+the ID of a conversation another app created starts a new conversation under the calling app rather than
+continuing that one.
+
+The response leaves out each message's `logic`. Its `summary` and `analysis` are calculated on a delay, so they
+may not reflect this answer yet (for example `summary.matchedCharterIds` or `analysis.intelligentFieldValues`);
+read them later with `get`.
+
 A closed conversation (`open` set to false) takes no new questions and returns a 400.
 
 Concurrency Behavior:
@@ -5911,6 +7888,12 @@ with a maximum length of 500 characters each.
 Get an answer from Maven for a given user question with a streaming response. The response will be sent as a stream of events.
 The text portions of stream responses should be concatenated to form the full response text.
 Action and metadata events should overwrite past data and do not need concatenation.
+
+If no conversation with this ID exists for the calling app, `askStream` creates one, and it is live, not a
+simulation: its actions run against real systems. To test without acting on real systems, call `initialize`
+first with a `simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses the calling
+app only, so the ID of a conversation another app created starts a new conversation under the calling app rather
+than continuing that one.
 
 If the user question or its answer already exists, they will be reused and will not be updated.
 Messages do not allow modification once generated.
@@ -9025,16 +11008,21 @@ Create a new intelligent field, or replace it if one already exists with the sam
 `fieldId.referenceId`. Intelligent fields hold LLM-generated values computed for
 entities such as conversations.
 
+To list an agent's fields, or read one, use the capabilities `searchCapabilities` and
+`getCapability` endpoints with capability type `INTELLIGENT_FIELD`.
+
 New fields are created with `status: INACTIVE` and are not evaluated until activated
 with the patch endpoint. A new field created in a `variantId` starts `ACTIVE` instead,
 since it is evaluated only once that variant is published and given traffic; it starts
 `INACTIVE` while the agent is at its limit of active fields. `definition` is limited
 to 5,000 characters.
 
-A replace that names a `variantId` must keep the field's `validationType` as that
-variant has it, or it is rejected with reason `INTELLIGENT_FIELD_TYPE_CHANGED`. To use
-a different type, create a new field. A field deleted in the variant may be recreated
-with any type.
+A replace must keep the field's `validationType`, or it is rejected with reason
+`INTELLIGENT_FIELD_TYPE_CHANGED`; one that names a `variantId` keeps the type as that
+variant has it. To use a different type, create a new field. A deleted field may be
+recreated with any type (for a variant write, one deleted in that variant), but the
+values it computed before the delete keep their old type and drop out of analytics for
+the new one. A replace may change the field's `name`.
 
 <Note>**Required permission:** `edit:agents`</Note>
 </dd>
@@ -9121,7 +11109,7 @@ caller and is how the field is addressed on every other endpoint.
 <dl>
 <dd>
 
-**entity_type:** `EntityType` — Target entity type for evaluation. CONVERSATION is supported, and AGENT_USER is supported for agents with user-level intelligent fields enabled. The backend will return an error for other types. Shown in Agent Designer as "Target", with `CONVERSATION` as "On conversations" and `AGENT_USER` as "On users".
+**entity_type:** `EntityType` — Target entity type for evaluation. CONVERSATION is supported, and AGENT_USER is supported for agents with user-level intelligent fields enabled. The backend will return an error for other types. Only a `CONVERSATION` field can be used in a charter or segment precondition. An `AGENT_USER` field has no value on a conversation, so a precondition that names one is rejected. Shown in Agent Designer as "Target", with `CONVERSATION` as "On conversations" and `AGENT_USER` as "On users".
     
 </dd>
 </dl>
@@ -9577,6 +11565,10 @@ value was computed.
 Values only exist for fields that were ACTIVE when the entity was evaluated, so a
 newly activated field returns nothing until evaluation has run.
 
+A field can be evaluated again as a conversation goes on, and every successful evaluation is
+returned here, not only the latest. A conversation's `analysis.intelligentFieldValues` shows only the latest
+value for each field; use `createdAfter` and `createdBefore` to see how it changed.
+
 <Note>**Required permission:** `read:agents`</Note>
 </dd>
 </dl>
@@ -9874,6 +11866,13 @@ client.knowledge.search_knowledge_bases()
 <dd>
 
 Update a knowledge base or create it if it doesn't exist.
+
+Every knowledge base this endpoint creates has type `API`. The request has no type field.
+
+Creating a knowledge base also opens its first version. To load it, add documents with
+`createKnowledgeDocument` and then call `finalizeKnowledgeBaseVersion`. Do not call
+`createKnowledgeBaseVersion` right after creating the knowledge base: it fails that first
+version and opens a second one. Updating an existing knowledge base does not open a version.
 
 <Note>**Required permission:** `edit:agents`</Note>
 </dd>
@@ -10260,6 +12259,10 @@ client.knowledge.cancel_knowledge_base_version(
 
 Rolls the knowledge base back to its previous published version.
 
+<Warning>This endpoint is in development and is not supported on every agent yet. Where it
+isn't, it returns 404. It also returns 404 when the knowledge base has no earlier published
+version to roll back to.</Warning>
+
 <Note>**Required permission:** `edit:agents`</Note>
 </dd>
 </dl>
@@ -10508,8 +12511,13 @@ all conversations.
 <dd>
 
 Create a new knowledge base version.
+The knowledge base is looked up under the calling app, so these calls can't reach a knowledge base another app created.
 
 If an existing version is in progress, then that version will be finalized in an error state.
+
+A new knowledge base already has an open first version from `createOrUpdateKnowledgeBase`.
+Add the first documents to that version and finalize it. Call this endpoint for later
+refreshes. Calling it right after creating the knowledge base leaves the first version `FAILED`.
 
 If another version create for the same knowledge base is still in progress, this request may
 return 503 with a `Retry-After` header. Nothing is changed in that case, so it is safe to retry.
@@ -10606,6 +12614,7 @@ client.knowledge.create_knowledge_base_version(
 <dd>
 
 Finalize the latest knowledge base version. Required to indicate the version is complete. Will throw an exception if the latest version is not in progress.
+The knowledge base is looked up under the calling app, so these calls can't reach a knowledge base another app created.
 
 A `FULL` version starts empty and replaces the live documents. Finalizing a `FULL` version
 with status `SUCCEEDED` (the default when `status` is omitted) succeeds even if no
@@ -11030,6 +13039,7 @@ client.knowledge.search_knowledge_documents()
 
 Create or update a knowledge document. Requires an existing knowledge base with an in progress version.
 Will throw an exception if the latest version is not in progress.
+The knowledge base is looked up under the calling app, so these calls can't reach a knowledge base another app created.
 
 <Tip>
 This API maintains document version history. If for the same reference ID none of the `title`, `text`, `sourceUrl`, `metadata` fields
@@ -11271,6 +13281,7 @@ changed returns the stored document and discards the new entities.
 
 Delete knowledge document from a specific version.
 Requires an existing knowledge base with an in progress version of type PARTIAL. Will throw an exception if the version is not in progress.
+The knowledge base is looked up under the calling app, so these calls can't reach a knowledge base another app created.
 
 <Note>**Required permission:** `delete:documents`</Note>
 </dd>
@@ -12005,8 +14016,14 @@ client.organizations.get_conversation_table(
 **field_groupings:** `typing.Sequence[ConversationGroupBy]` 
 
 Specifies the fields by which data should be grouped. Each unique combination forms a row.
+At most 3 fields.
 If multiple fields are provided, the result is grouped by their unique value combinations.
-If empty, all data is aggregated into a single row. |
+If empty, all data is aggregated into a single row.
+A conversation with no value for a grouped field is left out of every row. The one
+exception is `Variant`, which counts conversations without one under `BEFORE_VERSIONING`.
+With several groupings, a conversation must have a value for every grouped field to be
+counted, so grouping by fields that are often empty, such as `QualityReason`, can return
+few or no rows. Group by fewer fields, or filter, to count those conversations.
 Note: The field `CreatedAt` should not be used here, all time-based grouping should be done using the `timeGrouping` field.
     
 </dd>
@@ -12031,7 +14048,13 @@ Note: The field `CreatedAt` should not be used here, all time-based grouping sho
 <dl>
 <dd>
 
-**conversation_filter:** `typing.Optional[ConversationFilter]` — Optional filter applied to refine the conversation data before processing.
+**conversation_filter:** `typing.Optional[ConversationFilter]` 
+
+Optional filter applied to refine the conversation data before processing.
+
+The filter's defaults apply even when it is omitted: simulations and conversations that
+aren't eligible for billing are left out. To count every conversation, set
+`simulationFilter` to `ALL` and list every billing status in `billable`.
     
 </dd>
 </dl>
@@ -12985,6 +15008,45 @@ Shown in Agent Designer as "When".
 <dl>
 <dd>
 
+**schedule:** `typing.Optional[TriggerSchedule]` 
+
+Fires the trigger on a timer instead of on events. A scheduled trigger rejects
+`condition` and `wait`, since the schedule decides when it fires. Each fire saves a
+`TRIGGER_SCHEDULE_FIRED` system event referencing this trigger, and the trigger receives
+that event.
+
+Only allowed on `EVENT_CREATED`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**wait:** `typing.Optional[TriggerWait]` 
+
+Fires the trigger some time after a matching event instead of immediately. Only allowed
+on `EVENT_CREATED`, and a scheduled trigger rejects it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rate_limit:** `typing.Optional[TriggerRateLimit]` 
+
+Caps how often the trigger is delivered. Deliveries over the limit are dropped, not
+queued or delayed, and each one is recorded as a `SUPPRESSED` trigger execution.
+
+Only allowed on `EVENT_CREATED`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
     
 </dd>
@@ -13167,7 +15229,12 @@ client.triggers.delete(
 <dl>
 <dd>
 
-Updates an event trigger. `enabled` and `condition` are the editable fields.
+Updates an event trigger. `enabled`, `condition`, `schedule`, `wait` and `rateLimit` are
+the editable fields.
+
+While timing is not available for the agent, setting `schedule`, `wait` or `rateLimit`
+answers 400. Clearing one with an explicit null still succeeds; a trigger whose
+`timingActive` is false is delivered again once none of the three is left.
 
 `PATCH /v1/capabilities/TRIGGER/{referenceId}` with a `status` also turns a trigger on and
 off, the same way it publishes and unpublishes any kind of capability.
@@ -13239,6 +15306,30 @@ client.triggers.partial_update(
 <dd>
 
 **condition:** `typing.Optional[EventCondition]` — Narrows which events fire this trigger. Omitted leaves the current condition alone; an explicit null removes it, so the trigger fires for every event again.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**schedule:** `typing.Optional[TriggerSchedule]` — Fires the trigger on a timer instead of on events. Omitted leaves the schedule alone; an explicit null removes it. Setting a different schedule resets its fire count; sending the same one keeps it. Changing `spec`, `endAt` or `maxFires` counts as a new schedule and restarts the count.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**wait:** `typing.Optional[TriggerWait]` — Fires the trigger some time after its event instead of immediately. Omitted leaves the wait alone; an explicit null removes it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rate_limit:** `typing.Optional[TriggerRateLimit]` — Caps how often the trigger is delivered. Omitted leaves the rate limit alone; an explicit null removes it.
     
 </dd>
 </dl>
@@ -13561,7 +15652,7 @@ Update an app user or create it if it doesn't exist.
 
 When a metadata size limit is enforced for the agent, each `data` entry may be at most 8,192 bytes by default, counting the key and value together, plus one byte, in UTF-8. A larger entry returns a 400 that names the key.
 
-<Note>**Required permission:** `edit:agents`. A user with `executionMode` `SIMULATION` also needs `create:simulations`.</Note>
+<Note>**Required permission:** `ask:agent`. A user with `executionMode` `SIMULATION` also needs `create:simulations`.</Note>
 </dd>
 </dl>
 </dd>

@@ -12,10 +12,17 @@ from .bot_logic_knowledge_detail import BotLogicKnowledgeDetail
 class BotLogicKnowledgeItem(UniversalBaseModel):
     knowledge_reviewed: typing_extensions.Annotated[
         typing.List[BotLogicKnowledgeDetail], FieldMetadata(alias="knowledgeReviewed")
-    ]
+    ] = pydantic.Field()
+    """
+    The knowledge documents the agent retrieved and reviewed for this response.
+    """
+
     knowledge_utilized: typing_extensions.Annotated[
         typing.List[BotLogicKnowledgeDetail], FieldMetadata(alias="knowledgeUtilized")
-    ]
+    ] = pydantic.Field()
+    """
+    The knowledge documents the response text cites, whether or not they have a URL.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
