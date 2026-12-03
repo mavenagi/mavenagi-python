@@ -30,6 +30,7 @@ EntityType = typing.Union[
         "SCENARIO",
         "SCENARIO_SUITE",
         "SCENARIO_RUN",
+        "SCENARIO_RESULT",
         "FUNCTION",
         "FUNCTION_VERSION",
         "MAVEN_USER",

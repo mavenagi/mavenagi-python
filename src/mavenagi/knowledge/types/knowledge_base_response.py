@@ -12,6 +12,7 @@ from ...commons.types.entity_id import EntityId
 from ...commons.types.llm_inclusion_status import LlmInclusionStatus
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
+from .knowledge_base_function_bindings import KnowledgeBaseFunctionBindings
 from .knowledge_base_indexing_progress_state import KnowledgeBaseIndexingProgressState
 from .knowledge_base_properties import KnowledgeBaseProperties
 from .knowledge_base_refresh_frequency import KnowledgeBaseRefreshFrequency
@@ -186,6 +187,13 @@ class KnowledgeBaseResponse(KnowledgeBaseProperties):
     """
     Refresh progress most recently reported by the app that owns this knowledge base.
     Only populated while the latest version is in progress - absent once it has completed.
+    """
+
+    function_bindings: typing_extensions.Annotated[
+        typing.Optional[KnowledgeBaseFunctionBindings], FieldMetadata(alias="functionBindings")
+    ] = pydantic.Field(default=None)
+    """
+    The Function versions that sync this knowledge base. Absent when the app's own handler syncs it.
     """
 
     if IS_PYDANTIC_V2:

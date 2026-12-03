@@ -10,7 +10,7 @@ from ...core.serialization import FieldMetadata
 
 class VersionedAgentSettings(UniversalBaseModel):
     """
-    An agent's settings that can be versioned per agent variant, one field per `AgentSettingName`.
+    The agent settings whose changes can go through agent variants, one field per `AgentSettingName`.
     """
 
     system_fallback_message: typing_extensions.Annotated[

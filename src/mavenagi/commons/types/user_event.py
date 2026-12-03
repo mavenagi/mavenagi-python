@@ -7,6 +7,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
+from .change_author import ChangeAuthor
 from .csat_info import CsatInfo
 from .entity_id import EntityId
 from .event_base_no_id import EventBaseNoId
@@ -27,6 +28,17 @@ class UserEvent(EventBaseNoId):
     )
     """
     The date and time the event was created
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who recorded the event: the caller of `events.create`, or of `conversation.createFeedback` for
+    feedback Maven also records as an event. That is the person an app acted for when they were
+    signed in to Maven, or the app itself when it acted for no one. It is not the user the event is
+    about, which is `userInfo`. A developer app's `eventCreatedOrUpdated` hook doesn't receive it.
+    Absent when no one was recorded.
     """
 
     event_name: typing_extensions.Annotated[UserEventName, FieldMetadata(alias="eventName")] = pydantic.Field()

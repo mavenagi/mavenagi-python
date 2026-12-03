@@ -5,6 +5,7 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.entity_id import EntityId
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
@@ -28,6 +29,16 @@ class CapabilityExecutionBase(CapabilityRunBase):
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")] = pydantic.Field()
     """
     When the execution was recorded. Results are ordered by this field.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who the execution was recorded for. Event Triggers usually fire in the background, so
+    most trigger executions read "Maven AGI" with no `actingAppId`; one recorded while
+    handling a caller's request names that caller. Always absent on Conversation Kickoff
+    executions, which record no author, and absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

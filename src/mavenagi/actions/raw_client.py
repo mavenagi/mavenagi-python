@@ -13,6 +13,7 @@ from ..commons.types.action_response import ActionResponse
 from ..commons.types.entity_id import EntityId
 from ..commons.types.entity_id_base import EntityIdBase
 from ..commons.types.error_message import ErrorMessage
+from ..commons.types.function_version_binding import FunctionVersionBinding
 from ..commons.types.llm_inclusion_status import LlmInclusionStatus
 from ..commons.types.precondition import Precondition
 from ..commons.types.side_effects import SideEffects
@@ -171,6 +172,7 @@ class RawActionsClient:
         description: str,
         user_interaction_required: bool,
         user_form_parameters: typing.Sequence[ActionParameter],
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         button_name: typing.Optional[str] = OMIT,
         precondition: typing.Optional[Precondition] = OMIT,
         language: typing.Optional[str] = OMIT,
@@ -198,6 +200,10 @@ class RawActionsClient:
 
         user_form_parameters : typing.Sequence[ActionParameter]
             The parameters that the action uses as input. An action will only be executed when all of the required parameters are provided. During execution, actions all have access to the full Conversation and User objects. Parameter values may be inferred from the user's conversation by the LLM.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A bound action runs exactly this version.
+            Omitting it keeps the action's existing binding.
 
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
@@ -229,6 +235,9 @@ class RawActionsClient:
             json={
                 "actionId": convert_and_respect_annotation_metadata(
                     object_=action_id, annotation=EntityIdBase, direction="write"
+                ),
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=FunctionVersionBinding, direction="write"
                 ),
                 "name": name,
                 "description": description,
@@ -433,6 +442,8 @@ class RawActionsClient:
         llm_inclusion_status: typing.Optional[LlmInclusionStatus] = OMIT,
         segment_id: typing.Optional[EntityId] = OMIT,
         side_effects: typing.Optional[SideEffects] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        user_form_parameters: typing.Optional[typing.Sequence[ActionParameter]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ActionResponse]:
         """
@@ -467,6 +478,15 @@ class RawActionsClient:
             Whether executing this action causes side effects.
             A null value clears it back to undeclared.
 
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+        user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
+            The parameters the action collects. A bound action's parameters must match its
+            Function version's exactly, so moving to a version that declares different
+            parameters sends them with `functionBinding` in the same request.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -485,6 +505,12 @@ class RawActionsClient:
                     object_=segment_id, annotation=typing.Optional[EntityId], direction="write"
                 ),
                 "sideEffects": side_effects,
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=typing.Optional[FunctionVersionBinding], direction="write"
+                ),
+                "userFormParameters": convert_and_respect_annotation_metadata(
+                    object_=user_form_parameters, annotation=typing.Sequence[ActionParameter], direction="write"
+                ),
             },
             headers={
                 "content-type": "application/merge-patch+json",
@@ -794,6 +820,7 @@ class AsyncRawActionsClient:
         description: str,
         user_interaction_required: bool,
         user_form_parameters: typing.Sequence[ActionParameter],
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         button_name: typing.Optional[str] = OMIT,
         precondition: typing.Optional[Precondition] = OMIT,
         language: typing.Optional[str] = OMIT,
@@ -821,6 +848,10 @@ class AsyncRawActionsClient:
 
         user_form_parameters : typing.Sequence[ActionParameter]
             The parameters that the action uses as input. An action will only be executed when all of the required parameters are provided. During execution, actions all have access to the full Conversation and User objects. Parameter values may be inferred from the user's conversation by the LLM.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A bound action runs exactly this version.
+            Omitting it keeps the action's existing binding.
 
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
@@ -852,6 +883,9 @@ class AsyncRawActionsClient:
             json={
                 "actionId": convert_and_respect_annotation_metadata(
                     object_=action_id, annotation=EntityIdBase, direction="write"
+                ),
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=FunctionVersionBinding, direction="write"
                 ),
                 "name": name,
                 "description": description,
@@ -1056,6 +1090,8 @@ class AsyncRawActionsClient:
         llm_inclusion_status: typing.Optional[LlmInclusionStatus] = OMIT,
         segment_id: typing.Optional[EntityId] = OMIT,
         side_effects: typing.Optional[SideEffects] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        user_form_parameters: typing.Optional[typing.Sequence[ActionParameter]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ActionResponse]:
         """
@@ -1090,6 +1126,15 @@ class AsyncRawActionsClient:
             Whether executing this action causes side effects.
             A null value clears it back to undeclared.
 
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+        user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
+            The parameters the action collects. A bound action's parameters must match its
+            Function version's exactly, so moving to a version that declares different
+            parameters sends them with `functionBinding` in the same request.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1108,6 +1153,12 @@ class AsyncRawActionsClient:
                     object_=segment_id, annotation=typing.Optional[EntityId], direction="write"
                 ),
                 "sideEffects": side_effects,
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=typing.Optional[FunctionVersionBinding], direction="write"
+                ),
+                "userFormParameters": convert_and_respect_annotation_metadata(
+                    object_=user_form_parameters, annotation=typing.Sequence[ActionParameter], direction="write"
+                ),
             },
             headers={
                 "content-type": "application/merge-patch+json",

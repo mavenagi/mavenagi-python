@@ -6,6 +6,7 @@ import pydantic
 import typing_extensions
 from ...commons.types.capability_base import CapabilityBase
 from ...commons.types.entity_id import EntityId
+from ...commons.types.function_version_binding import FunctionVersionBinding
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 
@@ -47,6 +48,13 @@ class ConversationKickoff(CapabilityBase):
     kickoff_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="kickoffId")] = pydantic.Field()
     """
     ID that uniquely identifies this Conversation Kickoff.
+    """
+
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = pydantic.Field(default=None)
+    """
+    The Function version this kickoff runs. Absent when the app's own handler runs it.
     """
 
     if IS_PYDANTIC_V2:

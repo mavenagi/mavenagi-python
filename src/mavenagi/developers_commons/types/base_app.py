@@ -4,15 +4,14 @@ import typing
 
 import pydantic
 import typing_extensions
-from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
-from .app_capability import AppCapability
-from .app_category import AppCategory
+from .app_directory_listing import AppDirectoryListing
 from .app_visibility import AppVisibility
 from .developer_organization import DeveloperOrganization
 
 
-class BaseApp(UniversalBaseModel):
+class BaseApp(AppDirectoryListing):
     """
     The fields every app exposes, whatever the surface it is returned from.
     """
@@ -46,33 +45,11 @@ class BaseApp(UniversalBaseModel):
     yet listed.
     """
 
-    description: typing.Optional[str] = pydantic.Field(default=None)
-    """
-    Full description shown on the app's detail page.
-    """
-
-    short_description: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="shortDescription")] = (
-        pydantic.Field(default=None)
-    )
-    """
-    One-line summary shown on the app's card in the directory listing.
-    """
-
     logo_url: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="logoUrl")] = pydantic.Field(
         default=None
     )
     """
     URL of the app's logo. Presigned and short-lived when the logo is stored by Maven.
-    """
-
-    categories: typing.List[AppCategory] = pydantic.Field()
-    """
-    Categories the app is filed under in the directory.
-    """
-
-    capabilities: typing.List[AppCapability] = pydantic.Field()
-    """
-    The kinds of functionality the app provides, such as actions, triggers, or knowledge bases.
     """
 
     is_agent_app: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="isAgentApp")] = (

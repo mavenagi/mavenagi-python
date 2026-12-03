@@ -27,7 +27,7 @@ class ChangeAuthor(UniversalBaseModel):
 
     name: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Who made the change, as their name read at the time; it does not change if they rename later. When an app acted for a person signed in to Maven, their name (absent if they have no name on record). When an app acted for no person, the app's ID. Changes recorded before people were tracked usually name the app. A change made with no signed-in caller, such as background setup work, reads "Anonymous", and some older changes name a dashboard user.
+    Who made the change, as their name read at the time; it does not change if they rename later. When an app acted for a person signed in to Maven, their name (absent if they have no name on record). When an app acted for no person, the app's ID. Changes recorded before people were tracked usually name the app. Work Maven ran on its own, such as analyzing a conversation in the background, reads "Maven AGI" with no `actingAppId`. A change made with no signed-in caller reads "Anonymous", and some older changes name a dashboard user.
     """
 
     acting_app_id: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="actingAppId")] = (

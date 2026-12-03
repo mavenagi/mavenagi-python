@@ -424,12 +424,18 @@ class AgentsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> VersionedAgentSettings:
         """
-        Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+        Get the agent's system fallback message and content-safety reply instructions.
 
-        Name a variant exactly when a setting is versioned on the agent (listed in its
-        `migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
-        variant is named. Each versioned setting is returned as the variant sees it, its staged
-        edit over its published snapshot; the rest as the agent holds them.
+        Maven can turn on versioning for either setting. A versioned setting is listed in the
+        agent's `migrations.versionedEntityTypes`, and its changes go through agent variants
+        instead of applying to the agent directly.
+
+        - If either setting is versioned, name a variant. Each versioned setting comes back as
+          that variant has it: its staged edit if there is one, otherwise what was last
+          published; a setting that isn't versioned comes back as the agent has it. Without a
+          variant, the request is rejected with reason `VARIANT_REQUIRED`.
+        - If neither setting is versioned, don't name a variant. Both come back as the agent has
+          them. Naming a variant is a 400.
 
         <Note>**Required permission:** `read:agents`</Note>
 
@@ -490,14 +496,18 @@ class AgentsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> VersionedAgentSettings:
         """
-        Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
-        Only the specified fields change; a null value clears one.
+        Update the agent's system fallback message and content-safety reply instructions. Only the
+        fields you send change; send null to clear one.
 
-        A specified setting that is versioned on the agent is staged in the named variant, live once
-        the variant is published; the rest are updated on the agent directly. The variant rule of
-        `getVersionedSettings` applies to the specified settings (to all, when none is specified).
-        The response is what `getVersionedSettings` returns for the same variant; with none named,
-        versioned settings are omitted.
+        - A versioned setting (listed in `migrations.versionedEntityTypes`) is staged in the
+          variant you name, and goes live when that variant is published.
+        - A setting that isn't versioned is updated on the agent right away.
+
+        Name a variant if any setting you send is versioned (or, when you send none, if either
+        is versioned), and don't name one otherwise, as for `getVersionedSettings`.
+
+        Returns what `getVersionedSettings` returns for the same variant. Without a variant,
+        versioned settings are left out of the response.
 
         <Note>**Required permission:** `edit:agents`</Note>
 
@@ -1008,12 +1018,18 @@ class AsyncAgentsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> VersionedAgentSettings:
         """
-        Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+        Get the agent's system fallback message and content-safety reply instructions.
 
-        Name a variant exactly when a setting is versioned on the agent (listed in its
-        `migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
-        variant is named. Each versioned setting is returned as the variant sees it, its staged
-        edit over its published snapshot; the rest as the agent holds them.
+        Maven can turn on versioning for either setting. A versioned setting is listed in the
+        agent's `migrations.versionedEntityTypes`, and its changes go through agent variants
+        instead of applying to the agent directly.
+
+        - If either setting is versioned, name a variant. Each versioned setting comes back as
+          that variant has it: its staged edit if there is one, otherwise what was last
+          published; a setting that isn't versioned comes back as the agent has it. Without a
+          variant, the request is rejected with reason `VARIANT_REQUIRED`.
+        - If neither setting is versioned, don't name a variant. Both come back as the agent has
+          them. Naming a variant is a 400.
 
         <Note>**Required permission:** `read:agents`</Note>
 
@@ -1082,14 +1098,18 @@ class AsyncAgentsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> VersionedAgentSettings:
         """
-        Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
-        Only the specified fields change; a null value clears one.
+        Update the agent's system fallback message and content-safety reply instructions. Only the
+        fields you send change; send null to clear one.
 
-        A specified setting that is versioned on the agent is staged in the named variant, live once
-        the variant is published; the rest are updated on the agent directly. The variant rule of
-        `getVersionedSettings` applies to the specified settings (to all, when none is specified).
-        The response is what `getVersionedSettings` returns for the same variant; with none named,
-        versioned settings are omitted.
+        - A versioned setting (listed in `migrations.versionedEntityTypes`) is staged in the
+          variant you name, and goes live when that variant is published.
+        - A setting that isn't versioned is updated on the agent right away.
+
+        Name a variant if any setting you send is versioned (or, when you send none, if either
+        is versioned), and don't name one otherwise, as for `getVersionedSettings`.
+
+        Returns what `getVersionedSettings` returns for the same variant. Without a variant,
+        versioned settings are left out of the response.
 
         <Note>**Required permission:** `edit:agents`</Note>
 

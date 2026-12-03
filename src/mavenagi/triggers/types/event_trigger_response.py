@@ -9,6 +9,7 @@ import pydantic
 import typing_extensions
 from ...commons.types.capability_base import CapabilityBase
 from ...commons.types.entity_id import EntityId
+from ...commons.types.function_version_binding import FunctionVersionBinding
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 from .event_trigger_base import EventTriggerBase
@@ -55,6 +56,13 @@ class EventTriggerResponse(EventTriggerBase, CapabilityBase):
     Deprecated. Superseded by `status`, which says the same thing for every capability type.
     
     Whether this trigger will be called by Maven.
+    """
+
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = pydantic.Field(default=None)
+    """
+    The Function version this trigger runs. Absent when the app's own handler runs it.
     """
 
     next_fire_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="nextFireAt")] = (

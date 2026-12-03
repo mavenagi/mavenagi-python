@@ -9,6 +9,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
+from .change_author import ChangeAuthor
 from .conversation_information import ConversationInformation
 from .document_information import DocumentInformation
 from .entity_id import EntityId
@@ -59,6 +60,8 @@ class InboxItem_DuplicateDocuments(UniversalBaseModel):
     id: EntityId
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
     status: InboxItemStatus
     severity: InboxItemSeverity
     tags: typing.Optional[typing.Set[str]] = None
@@ -107,6 +110,8 @@ class InboxItem_MissingKnowledge(UniversalBaseModel):
     id: EntityId
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
     status: InboxItemStatus
     severity: InboxItemSeverity
     tags: typing.Optional[typing.Set[str]] = None
@@ -159,6 +164,8 @@ class InboxItem_Custom(UniversalBaseModel):
     id: EntityId
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
     status: InboxItemStatus
     severity: InboxItemSeverity
     tags: typing.Optional[typing.Set[str]] = None

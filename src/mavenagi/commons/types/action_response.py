@@ -11,6 +11,7 @@ from ...core.serialization import FieldMetadata
 from .action_properties import ActionProperties
 from .capability_base import CapabilityBase
 from .entity_id import EntityId
+from .function_version_binding import FunctionVersionBinding
 from .llm_inclusion_status import LlmInclusionStatus
 
 
@@ -65,6 +66,13 @@ class ActionResponse(ActionProperties, CapabilityBase):
     action_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="actionId")] = pydantic.Field()
     """
     ID that uniquely identifies this action
+    """
+
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = pydantic.Field(default=None)
+    """
+    The Function version this action runs. Absent when the app's own handler runs it.
     """
 
     instructions: typing.Optional[str] = pydantic.Field(default=None)

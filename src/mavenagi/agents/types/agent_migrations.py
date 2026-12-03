@@ -18,7 +18,7 @@ class AgentMigrations(UniversalBaseModel):
     """
     Whether the agent's charters decide how it answers. When false, chat conversations answer from the agent's pre-charters settings (such as the agent's `prompting.persona`, `prompting.additionalPromptText` and `prompting.rejectQuestionsWithoutKnowledge`) and skip charter evaluation. Voice calls on the consult-based voice runtime evaluate charters either way, and so do simulations that set `simulationContext.evaluateWithCharters`, where that setting is enabled. Charters can be read and edited in both states.
     
-    True for agents created through `agents.create`.
+    True for agents created through `agents.create`. Setting it to false while the agent is versioned (`versionedEntityTypes` isn't empty) is rejected with reason `CHARTER_MODE_REQUIRED`.
     
     Shown in Agent Designer as "Charters evaluation".
     """

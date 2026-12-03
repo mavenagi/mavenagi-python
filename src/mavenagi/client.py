@@ -10,6 +10,7 @@ from .agents.client import AgentsClient, AsyncAgentsClient
 from .analytics.client import AnalyticsClient, AsyncAnalyticsClient
 from .app_directory.client import AppDirectoryClient, AsyncAppDirectoryClient
 from .app_settings.client import AppSettingsClient, AsyncAppSettingsClient
+from .apps.client import AppsClient, AsyncAppsClient
 from .assets.client import AssetsClient, AsyncAssetsClient
 from .capabilities.client import AsyncCapabilitiesClient, CapabilitiesClient
 from .charters.client import AsyncChartersClient, ChartersClient
@@ -118,6 +119,7 @@ class MavenAGI:
         self.analytics = AnalyticsClient(client_wrapper=self._client_wrapper)
         self.app_directory = AppDirectoryClient(client_wrapper=self._client_wrapper)
         self.app_settings = AppSettingsClient(client_wrapper=self._client_wrapper)
+        self.apps = AppsClient(client_wrapper=self._client_wrapper)
         self.assets = AssetsClient(client_wrapper=self._client_wrapper)
         self.capabilities = CapabilitiesClient(client_wrapper=self._client_wrapper)
         self.charters = ChartersClient(client_wrapper=self._client_wrapper)
@@ -224,6 +226,7 @@ class AsyncMavenAGI:
         self.analytics = AsyncAnalyticsClient(client_wrapper=self._client_wrapper)
         self.app_directory = AsyncAppDirectoryClient(client_wrapper=self._client_wrapper)
         self.app_settings = AsyncAppSettingsClient(client_wrapper=self._client_wrapper)
+        self.apps = AsyncAppsClient(client_wrapper=self._client_wrapper)
         self.assets = AsyncAssetsClient(client_wrapper=self._client_wrapper)
         self.capabilities = AsyncCapabilitiesClient(client_wrapper=self._client_wrapper)
         self.charters = AsyncChartersClient(client_wrapper=self._client_wrapper)

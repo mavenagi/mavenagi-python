@@ -396,6 +396,7 @@ class KnowledgeClient:
         segment_id: typing.Optional[EntityId] = OMIT,
         segment_ids: typing.Optional[typing.Sequence[EntityId]] = OMIT,
         refresh_frequency: typing.Optional[KnowledgeBaseRefreshFrequency] = OMIT,
+        function_bindings: typing.Optional[KnowledgeBaseFunctionBindings] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KnowledgeBaseResponse:
         """
@@ -447,6 +448,10 @@ class KnowledgeClient:
         refresh_frequency : typing.Optional[KnowledgeBaseRefreshFrequency]
             How often the knowledge base should be refreshed.
 
+        function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
+            The Function versions that sync this knowledge base. A null value unbinds it, so the
+            app's own handler syncs it again.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -489,6 +494,7 @@ class KnowledgeClient:
             segment_id=segment_id,
             segment_ids=segment_ids,
             refresh_frequency=refresh_frequency,
+            function_bindings=function_bindings,
             request_options=request_options,
         )
         return _response.data
@@ -1578,6 +1584,7 @@ class AsyncKnowledgeClient:
         segment_id: typing.Optional[EntityId] = OMIT,
         segment_ids: typing.Optional[typing.Sequence[EntityId]] = OMIT,
         refresh_frequency: typing.Optional[KnowledgeBaseRefreshFrequency] = OMIT,
+        function_bindings: typing.Optional[KnowledgeBaseFunctionBindings] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> KnowledgeBaseResponse:
         """
@@ -1629,6 +1636,10 @@ class AsyncKnowledgeClient:
         refresh_frequency : typing.Optional[KnowledgeBaseRefreshFrequency]
             How often the knowledge base should be refreshed.
 
+        function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
+            The Function versions that sync this knowledge base. A null value unbinds it, so the
+            app's own handler syncs it again.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1679,6 +1690,7 @@ class AsyncKnowledgeClient:
             segment_id=segment_id,
             segment_ids=segment_ids,
             refresh_frequency=refresh_frequency,
+            function_bindings=function_bindings,
             request_options=request_options,
         )
         return _response.data

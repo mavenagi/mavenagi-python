@@ -29,6 +29,8 @@ from .app_user_request import AppUserRequest
 from .app_user_response import AppUserResponse
 from .array_settings_schema_entry import ArraySettingsSchemaEntry
 from .ask_type import AskType
+from .attachment_not_sent_to_model_reason import AttachmentNotSentToModelReason
+from .attachment_not_sent_to_model_warning import AttachmentNotSentToModelWarning
 from .attachment_request import AttachmentRequest
 from .attachment_response import AttachmentResponse
 from .attachment_status import AttachmentStatus
@@ -71,6 +73,7 @@ from .bot_logic_steering_item import BotLogicSteeringItem
 from .bot_logic_user_item import BotLogicUserItem
 from .bot_message import BotMessage
 from .bot_message_status_reason import BotMessageStatusReason
+from .bot_message_warning import BotMessageWarning, BotMessageWarning_AttachmentNotSentToModel
 from .bot_o_auth_button_response import BotOAuthButtonResponse
 from .bot_object_response import BotObjectResponse
 from .bot_response import (
@@ -211,6 +214,7 @@ from .field_condition import (
     FieldCondition_String,
     FieldCondition_Universal,
 )
+from .field_error import FieldError
 from .function_version_binding import FunctionVersionBinding
 from .geo_info import GeoInfo
 from .harmful_content_analysis import HarmfulContentAnalysis
@@ -431,6 +435,8 @@ __all__ = [
     "AppUserResponse",
     "ArraySettingsSchemaEntry",
     "AskType",
+    "AttachmentNotSentToModelReason",
+    "AttachmentNotSentToModelWarning",
     "AttachmentRequest",
     "AttachmentResponse",
     "AttachmentStatus",
@@ -471,6 +477,8 @@ __all__ = [
     "BotLogicUserItem",
     "BotMessage",
     "BotMessageStatusReason",
+    "BotMessageWarning",
+    "BotMessageWarning_AttachmentNotSentToModel",
     "BotOAuthButtonResponse",
     "BotObjectResponse",
     "BotResponse",
@@ -599,6 +607,7 @@ __all__ = [
     "FieldCondition_Set",
     "FieldCondition_String",
     "FieldCondition_Universal",
+    "FieldError",
     "FunctionVersionBinding",
     "GeoInfo",
     "HarmfulContentAnalysis",

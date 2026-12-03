@@ -8,6 +8,7 @@ import pydantic
 import typing_extensions
 from ...commons.types.action_base import ActionBase
 from ...commons.types.entity_id_base import EntityIdBase
+from ...commons.types.function_version_binding import FunctionVersionBinding
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 
@@ -41,6 +42,14 @@ class ActionRequest(ActionBase):
     action_id: typing_extensions.Annotated[EntityIdBase, FieldMetadata(alias="actionId")] = pydantic.Field()
     """
     ID that uniquely identifies this action
+    """
+
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = pydantic.Field(default=None)
+    """
+    The Function version to bind this action to. A bound action runs exactly this version.
+    Omitting it keeps the action's existing binding.
     """
 
     if IS_PYDANTIC_V2:

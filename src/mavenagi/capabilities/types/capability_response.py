@@ -14,6 +14,7 @@ from ...commons.types.entity_id import EntityId
 from ...commons.types.entity_id_without_agent import EntityIdWithoutAgent
 from ...commons.types.entity_type import EntityType
 from ...commons.types.event_trigger_type import EventTriggerType
+from ...commons.types.function_version_binding import FunctionVersionBinding
 from ...commons.types.llm_inclusion_status import LlmInclusionStatus
 from ...commons.types.side_effects import SideEffects
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel, update_forward_refs
@@ -38,6 +39,9 @@ class CapabilityResponse_Action(UniversalBaseModel):
         "ACTION"
     )
     action_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="actionId")]
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = None
     instructions: typing.Optional[str] = None
     llm_inclusion_status: typing_extensions.Annotated[LlmInclusionStatus, FieldMetadata(alias="llmInclusionStatus")]
     segment_id: typing_extensions.Annotated[typing.Optional[EntityId], FieldMetadata(alias="segmentId")] = None
@@ -89,6 +93,9 @@ class CapabilityResponse_Trigger(UniversalBaseModel):
     )
     trigger_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="triggerId")]
     enabled: bool
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = None
     next_fire_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="nextFireAt")] = None
     timing_active: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="timingActive")] = None
     type: EventTriggerType
@@ -171,6 +178,9 @@ class CapabilityResponse_ConversationKickoff(UniversalBaseModel):
         typing.Literal["CONVERSATION_KICKOFF"], FieldMetadata(alias="capabilityType")
     ] = "CONVERSATION_KICKOFF"
     kickoff_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="kickoffId")]
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = None
     name: str
     description: typing.Optional[str] = None
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]

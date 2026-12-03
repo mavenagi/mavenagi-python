@@ -101,7 +101,14 @@ class AgentVariantResponse(UniversalBaseModel):
         pydantic.Field(default=None)
     )
     """
-    The date and time the agent variant was last updated
+    When the agent variant last changed. It moves when `createOrUpdate` or `patch` changes the variant's title, description, or status (archiving, unarchiving, or bringing back a deleted variant), when `delete` deletes it (including when it is a descendant of the deleted variant), and whenever `workingSetRevision` advances (a staged edit, an un-staged one, a discard, or a commit that clears its working set). A traffic change doesn't move it. A variant made by `commit` starts with its `createdAt`.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the agent variant, as `updatedAt` dates it, so it also names whoever last staged, un-staged, or discarded an edit in the variant. A variant made by `commit` starts with whoever made the commit. Absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

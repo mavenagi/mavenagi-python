@@ -223,6 +223,17 @@ client.actions.create_or_update(
 <dl>
 <dd>
 
+**function_binding:** `typing.Optional[FunctionVersionBinding]` 
+
+The Function version to bind this action to. A bound action runs exactly this version.
+Omitting it keeps the action's existing binding.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **button_name:** `typing.Optional[str]` — When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
     
 </dd>
@@ -481,6 +492,29 @@ A null value will remove the segment from the action, it will be available on al
 
 Whether executing this action causes side effects.
 A null value clears it back to undeclared.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**function_binding:** `typing.Optional[FunctionVersionBinding]` 
+
+The Function version to bind this action to. A null value unbinds it, so the app's
+own handler runs it again.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**user_form_parameters:** `typing.Optional[typing.Sequence[ActionParameter]]` 
+
+The parameters the action collects. A bound action's parameters must match its
+Function version's exactly, so moving to a version that declares different
+parameters sends them with `functionBinding` in the same request.
     
 </dd>
 </dl>
@@ -2875,12 +2909,18 @@ client.agents.delete(
 <dl>
 <dd>
 
-Get the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
+Get the agent's system fallback message and content-safety reply instructions.
 
-Name a variant exactly when a setting is versioned on the agent (listed in its
-`migrations.versionedEntityTypes`); otherwise it is a 400, with reason `VARIANT_REQUIRED` when no
-variant is named. Each versioned setting is returned as the variant sees it, its staged
-edit over its published snapshot; the rest as the agent holds them.
+Maven can turn on versioning for either setting. A versioned setting is listed in the
+agent's `migrations.versionedEntityTypes`, and its changes go through agent variants
+instead of applying to the agent directly.
+
+- If either setting is versioned, name a variant. Each versioned setting comes back as
+  that variant has it: its staged edit if there is one, otherwise what was last
+  published; a setting that isn't versioned comes back as the agent has it. Without a
+  variant, the request is rejected with reason `VARIANT_REQUIRED`.
+- If neither setting is versioned, don't name a variant. Both come back as the agent has
+  them. Naming a variant is a 400.
 
 <Note>**Required permission:** `read:agents`</Note>
 </dd>
@@ -2981,14 +3021,18 @@ client.agents.get_versioned_settings(
 <dl>
 <dd>
 
-Update the agent's settings that can be versioned per agent variant (see `AgentSettingName`).
-Only the specified fields change; a null value clears one.
+Update the agent's system fallback message and content-safety reply instructions. Only the
+fields you send change; send null to clear one.
 
-A specified setting that is versioned on the agent is staged in the named variant, live once
-the variant is published; the rest are updated on the agent directly. The variant rule of
-`getVersionedSettings` applies to the specified settings (to all, when none is specified).
-The response is what `getVersionedSettings` returns for the same variant; with none named,
-versioned settings are omitted.
+- A versioned setting (listed in `migrations.versionedEntityTypes`) is staged in the
+  variant you name, and goes live when that variant is published.
+- A setting that isn't versioned is updated on the agent right away.
+
+Name a variant if any setting you send is versioned (or, when you send none, if either
+is versioned), and don't name one otherwise, as for `getVersionedSettings`.
+
+Returns what `getVersionedSettings` returns for the same variant. Without a variant,
+versioned settings are left out of the response.
 
 <Note>**Required permission:** `edit:agents`</Note>
 </dd>
@@ -4086,8 +4130,12 @@ client.app_directory.get(
 <dl>
 <dd>
 
-Installs the app on the agent, or updates settings for an existing installation. Re-runs the
-postInstall lifecycle hook on each call. Returns the app as `get` does once the install is
+Installs the app on the agent, or updates settings for an existing installation. Runs the
+app's preInstall hook first: the app may store different settings than the ones sent, or
+reject them with a 400. When the app names the rejected settings, the 400's `reason` is
+`INVALID_SETTINGS` and its `fieldErrors` name each one; otherwise it has no `reason`. If the app returned settings and the stored settings changed while
+the hook ran, answers 409; reload them and retry. Re-runs the postInstall lifecycle hook on
+each call. Returns the app as `get` does once the install is
 done, with its settings and post-install `instructions` filled in for the agent.
 
 The app may not work yet. Finish its setup as `get` describes: follow `instructions`, hand
@@ -4708,6 +4756,545 @@ client.app_settings.update(
 <dd>
 
 **request:** `typing.Dict[str, typing.Optional[typing.Any]]` 
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Apps
+<details><summary><code>client.apps.<a href="src/mavenagi/apps/client.py">create_or_update</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Create an app your organization owns, or replace one it already owns: every field the request
+leaves out is cleared. To change only some fields, use `patch`. Send `categories`,
+`capabilities`, `links` and `settingsSchema` every time, as `[]` when the app has none.
+
+App IDs are unique across Maven, so an ID another organization uses, or a deleted app used, is a
+409. Requesting a permission you don't hold is a 403.
+
+A new app is in development: only your organization can see it in the app directory, and install
+it on its agents with the app directory's install (`POST /v1/directory/{appId}/install`). Its code
+runs as Functions, which you add with the Functions API. Making the app public, sharing it with
+other organizations, and setting its logo can't be done through this API.
+
+It can't change an app with a hosted deployment, made in App Studio, or an agent's own app (409),
+and it can't change the permissions of an app other organizations can install, because the change
+would reach them with no consent (409).
+
+<Note>**Required permission:** `edit:apps`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.commons import SettingsSchemaEntry_Text
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.apps.create_or_update(
+    id="order-lookup",
+    name="Order lookup",
+    short_description="Looks up an order's status.",
+    categories=["CUSTOMER_SUPPORT"],
+    capabilities=["ACTIONS"],
+    links=[],
+    settings_schema=[
+        SettingsSchemaEntry_Text(
+            key="apiKey",
+            display_name="API key",
+        )
+    ],
+    requested_permissions=["read:conversations"],
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` 
+
+The app's ID, unique across Maven: 3 to 24 lowercase letters, numbers or hyphens, with no two
+hyphens in a row. It can't begin with `integration`, `sandbox`, `production` or `development`,
+and can't be a reserved word such as `api`, `app`, `mcp` or `test`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — Display name shown in the app directory. At most 191 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**categories:** `typing.Sequence[AppCategory]` — Categories the app is filed under in the directory.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**capabilities:** `typing.Sequence[AppCapability]` — The kinds of functionality the app provides, such as actions, triggers, or knowledge bases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**links:** `typing.Sequence[Link]` 
+
+Supporting links published by the author, such as documentation or a privacy policy. Their URLs
+may use [placeholders](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/placeholders) such as `${appHost}`, but never settings: links are public.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**settings_schema:** `SettingsSchema` 
+
+The settings the app accepts. Drives the install form, and describes which values are files
+rather than plain values.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requested_permissions:** `typing.Optional[typing.Sequence[str]]` 
+
+The Maven API permissions the app's Functions get when they run, such as `read:conversations`.
+Defaults to none. You can request only permissions you hold yourself. A Function's token
+carries only the ones that act on one agent: `ask:agent`, `create:simulations`, `read:agents`,
+`edit:agents`, `read:organization`, and reading, editing and deleting conversations and
+documents.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — Full description shown on the app's detail page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**short_description:** `typing.Optional[str]` — One-line summary shown on the app's card in the directory listing.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**installation_instructions:** `typing.Optional[str]` 
+
+Guidance shown while installing the app, for example how to obtain the credentials it asks for.
+May use [placeholders](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/placeholders) such as `${agentId}`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**instructions:** `typing.Optional[str]` — Guidance shown once the app is installed. May use [placeholders](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/placeholders), settings included.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.apps.<a href="src/mavenagi/apps/client.py">patch</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Change some fields of an app your organization owns. Fields the request leaves out keep their
+values. Set a text field to null to clear it; send `[]` to empty a list.
+
+An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
+you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio, or
+an agent's own app (409), and it can't change the permissions of an app other organizations can
+install, because the change would reach them with no consent (409).
+
+<Note>**Required permission:** `edit:apps`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.apps.patch(
+    app_id="appId",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**app_id:** `str` — The ID of the app to change.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — Display name shown in the app directory. At most 191 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**description:** `typing.Optional[str]` — Full description shown on the app's detail page.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**short_description:** `typing.Optional[str]` — One-line summary shown on the app's card in the directory listing. At most 191 characters.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**categories:** `typing.Optional[typing.Sequence[AppCategory]]` — Categories the app is filed under in the directory.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**capabilities:** `typing.Optional[typing.Sequence[AppCapability]]` — The kinds of functionality the app provides, such as actions, triggers, or knowledge bases.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**installation_instructions:** `typing.Optional[str]` — Guidance shown while installing the app, for example how to obtain the credentials it asks for.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**instructions:** `typing.Optional[str]` — Guidance shown once the app is installed.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**links:** `typing.Optional[typing.Sequence[Link]]` — Supporting links, such as documentation or a privacy policy.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**settings_schema:** `typing.Optional[SettingsSchema]` — The settings the app accepts, which the person installing it fills in.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**requested_permissions:** `typing.Optional[typing.Sequence[str]]` — The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.apps.<a href="src/mavenagi/apps/client.py">search</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
+agents each is installed on. Leaves out each agent's own app.
+
+<Note>**Required permission:** `read:apps`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.apps.search()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**page:** `typing.Optional[int]` — Page number to return, defaults to 0
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**size:** `typing.Optional[int]` — The size of the page to return, defaults to 20. Max 1000.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**sort_desc:** `typing.Optional[bool]` — Whether to sort descending, defaults to true
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.apps.<a href="src/mavenagi/apps/client.py">delete</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Delete an app your organization owns. An app your organization doesn't own, or that doesn't exist,
+is a 403.
+
+An app that is still installed on any agent can't be deleted: uninstall it everywhere first, or
+the request fails with a 409. Its `installCount` says how many agents have it, and the app
+directory shows whether a given agent does; uninstall it from each with the app directory's
+uninstall (`DELETE /v1/directory/{appId}/install`). That includes agents in other organizations
+an app is public or shared with, which only those organizations can uninstall.
+
+<Note>**Required permission:** `edit:apps`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.apps.delete(
+    app_id="appId",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**app_id:** `str` — The ID of the app to delete.
     
 </dd>
 </dl>
@@ -6952,6 +7539,17 @@ calling app.
 <dl>
 <dd>
 
+**function_binding:** `typing.Optional[FunctionVersionBinding]` 
+
+The Function version to bind this kickoff to. A bound kickoff runs exactly this
+version. Omitting it keeps the kickoff's existing binding.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
     
 </dd>
@@ -7448,7 +8046,7 @@ Non-simulation conversations remain visible; they cannot be fully removed from t
 
 <Warning>This is a destructive operation and cannot be undone. <br/><br/>
 What is wiped: the conversation's `subject` and `analysis.agentResponse` are cleared, and `analysis.userRequest` is replaced with `reason`.
-Every message's text, from the user and the agent alike, is replaced with `reason`, and its attachments, follow-up questions, backend LLM prompt and history, the data actions returned, and action arguments are cleared.
+Every message's text, from the user and the agent alike, is replaced with `reason`, and its attachments and attachment warnings, follow-up questions, backend LLM prompt and history, the data actions returned, and action arguments are cleared.
 Evaluation results for the conversation are deleted, the payloads recorded on its trigger and action executions are cleared, and the message recorded on each of its Conversation Kickoff executions is cleared. <br/><br/>
 What is kept: the conversation's metadata, each message's charts, structured answer and app-supplied metadata, the conversation's intelligent field values, its feedback and events, and the users who took part. To wipe a user's data, use `DELETE /users/{userId}` or `DELETE /agentusers/{agentUserId}`.</Warning>
 
@@ -7821,8 +8419,9 @@ are unaffected.)
 
 **attachments:** `typing.Optional[typing.Sequence[AttachmentRequest]]` 
 
-The attachments to the message. Image attachments will be sent to the LLM as additional data.
-Non-image attachments can be stored and downloaded from the API but will not be sent to the LLM.
+The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
     
 </dd>
 </dl>
@@ -8055,8 +8654,9 @@ are unaffected.)
 
 **attachments:** `typing.Optional[typing.Sequence[AttachmentRequest]]` 
 
-The attachments to the message. Image attachments will be sent to the LLM as additional data.
-Non-image attachments can be stored and downloaded from the API but will not be sent to the LLM.
+The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
     
 </dd>
 </dl>
@@ -8405,7 +9005,7 @@ client.conversation.submit_action_form(
 <dl>
 <dd>
 
-**transient_data:** `typing.Optional[typing.Dict[str, str]]` — Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken. For example, one may put in user tokens as transient data.
+**transient_data:** `typing.Optional[typing.Dict[str, str]]` — Transient data which the Maven platform will not persist. It is forwarded to the submitted form's action and to any actions the agent runs in its response to the submission, whichever app owns each action. For example, one may put in user tokens as transient data.
     
 </dd>
 </dl>
@@ -9822,7 +10422,7 @@ client.events.get(
 
 Export events to a CSV file.
 
-This will output a summary of each event that matches the supplied filter. Only the first 10,000 matching events can be exported: `(page + 1) * size` must not exceed 10,000, and a request beyond that is rejected with a 400. For most use cases it is recommended to use the search API instead and convert the JSON response to your desired format. The CSV format may change over time and should not be relied upon by code consumers.
+This will output a summary of each event that matches the supplied filter. Only the first 10,000 matching events can be exported: `(page + 1) * size` must not exceed 10,000, and a request beyond that is rejected with a 400. For most use cases it is recommended to use the search API instead and convert the JSON response to your desired format. The CSV format may change over time and should not be relied upon by code consumers. The CSV's `createdBy` column is the display name of the user the event is about, not the event's `createdBy`, which names who recorded it.
 
 <Note>**Required permission:** `read:events`</Note>
 </dd>
@@ -12486,6 +13086,17 @@ all conversations.
 <dl>
 <dd>
 
+**function_bindings:** `typing.Optional[KnowledgeBaseFunctionBindings]` 
+
+The Function versions that sync this knowledge base. A null value unbinds it, so the
+app's own handler syncs it again.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
     
 </dd>
@@ -14992,6 +15603,17 @@ Inbox triggers fire when an inbox item is created or updated.
 <dl>
 <dd>
 
+**function_binding:** `typing.Optional[FunctionVersionBinding]` 
+
+The Function version to bind this trigger to. A bound trigger runs exactly this version.
+Omitting it keeps the trigger's existing binding.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
 **condition:** `typing.Optional[EventCondition]` 
 
 Narrows which events fire this trigger. Without one the trigger fires for every event on
@@ -15330,6 +15952,17 @@ client.triggers.partial_update(
 <dd>
 
 **rate_limit:** `typing.Optional[TriggerRateLimit]` — Caps how often the trigger is delivered. Omitted leaves the rate limit alone; an explicit null removes it.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**function_binding:** `typing.Optional[FunctionVersionBinding]` 
+
+The Function version to bind this trigger to. A null value unbinds it, so the app's
+own handler runs it again.
     
 </dd>
 </dl>

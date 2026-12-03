@@ -7,6 +7,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
+from .change_author import ChangeAuthor
 from .entity_id import EntityId
 
 
@@ -18,7 +19,11 @@ class IntelligentFieldValueResponse(UniversalBaseModel):
     --------
     import datetime
 
-    from mavenagi.commons import EntityId, IntelligentFieldValueResponse
+    from mavenagi.commons import (
+        ChangeAuthor,
+        EntityId,
+        IntelligentFieldValueResponse,
+    )
 
     IntelligentFieldValueResponse(
         field_id=EntityId(
@@ -41,6 +46,9 @@ class IntelligentFieldValueResponse(UniversalBaseModel):
         rationale="The conversation mentions a production outage affecting multiple customers, indicating high urgency and impact.",
         created_at=datetime.datetime.fromisoformat(
             "2024-01-15 10:30:00+00:00",
+        ),
+        created_by=ChangeAuthor(
+            name="Maven AGI",
         ),
     )
     """
@@ -80,6 +88,18 @@ class IntelligentFieldValueResponse(UniversalBaseModel):
     )
     """
     The date and time this value was computed
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who recorded this value. Most values are computed in the background and read "Maven AGI"
+    with no `actingAppId`. A value computed for a caller's request can name that caller
+    instead, or read "Anonymous" when it was saved with no signed-in caller. Only
+    `intelligentFields.searchValues` returns it; the values a conversation or agent user
+    response carries come from the search index, which stores no author, so they never have
+    it. Absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

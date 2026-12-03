@@ -225,7 +225,7 @@ class ConversationFilter(UniversalBaseModel):
         typing.Optional[typing.List[EntityIdFilter]], FieldMetadata(alias="matchedCharterIds")
     ] = pydantic.Field(default=None)
     """
-    Filter by the charters that any bot-response message on a conversation matched.
+    Filter by the charters that any bot reply on a conversation matched, Copilot suggestions included.
     References without a matching charter for the calling agent contribute nothing
     to the filter — they neither error nor warn, they simply produce no matches.
     """
@@ -234,7 +234,7 @@ class ConversationFilter(UniversalBaseModel):
         typing.Optional[bool], FieldMetadata(alias="anyMsgCharterMode")
     ] = pydantic.Field(default=None)
     """
-    Filter by whether any bot-response message in the conversation ran in charter mode.
+    Filter by whether any bot reply in the conversation, Copilot suggestions included, ran in charter mode.
     Omit to match every conversation regardless of charter state.
     """
 

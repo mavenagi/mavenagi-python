@@ -9,8 +9,10 @@ from ...core.serialization import FieldMetadata
 from .bot_conversation_message_type import BotConversationMessageType
 from .bot_logic import BotLogic
 from .bot_message_status_reason import BotMessageStatusReason
+from .bot_message_warning import BotMessageWarning
 from .bot_response import BotResponse
 from .bot_response_metadata import BotResponseMetadata
+from .change_author import ChangeAuthor
 from .conversation_message_base import ConversationMessageBase
 from .entity_id import EntityId
 from .message_status import MessageStatus
@@ -39,6 +41,26 @@ class BotMessage(ConversationMessageBase):
     """
     Why the agent could not answer. Present only when `status` is `REJECTED` or `FAILED`, and absent for every other status.
     A `FAILED` message without a reason failed for some other cause, such as the model returning no answer.
+    """
+
+    warnings: typing.Optional[typing.List[BotMessageWarning]] = pydantic.Field(default=None)
+    """
+    Problems the agent ran into while generating this response that did not stop it from answering,
+    such as a user attachment the model could not read. Empty or absent when there were none.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Whoever's request produced this message, such as the app or person that called `ask`, rather than the agent that wrote the reply. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed this message. Saving more of a streamed reply's text can move `updatedAt` without changing it. Absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

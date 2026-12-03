@@ -13,8 +13,10 @@ from .attachment_response import AttachmentResponse
 from .bot_conversation_message_type import BotConversationMessageType
 from .bot_logic import BotLogic
 from .bot_message_status_reason import BotMessageStatusReason
+from .bot_message_warning import BotMessageWarning
 from .bot_response import BotResponse
 from .bot_response_metadata import BotResponseMetadata
+from .change_author import ChangeAuthor
 from .entity_id import EntityId
 from .entity_id_base import EntityIdBase
 from .message_status import MessageStatus
@@ -30,6 +32,8 @@ class ConversationMessageResponse_User(UniversalBaseModel):
     agent_user_id: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="agentUserId")] = None
     user_display_name: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="userDisplayName")] = None
     status: MessageStatus
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
     response_state: typing_extensions.Annotated[
         typing.Optional[UserMessageResponseState], FieldMetadata(alias="responseState")
     ] = None
@@ -64,6 +68,9 @@ class ConversationMessageResponse_Bot(UniversalBaseModel):
     status_reason: typing_extensions.Annotated[
         typing.Optional[BotMessageStatusReason], FieldMetadata(alias="statusReason")
     ] = None
+    warnings: typing.Optional[typing.List[BotMessageWarning]] = None
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = None
     created_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="createdAt")] = None
     updated_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="updatedAt")] = None
     app_metadata: typing_extensions.Annotated[

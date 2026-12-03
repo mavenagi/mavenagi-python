@@ -339,7 +339,7 @@ class ConversationClient:
 
         <Warning>This is a destructive operation and cannot be undone. <br/><br/>
         What is wiped: the conversation's `subject` and `analysis.agentResponse` are cleared, and `analysis.userRequest` is replaced with `reason`.
-        Every message's text, from the user and the agent alike, is replaced with `reason`, and its attachments, follow-up questions, backend LLM prompt and history, the data actions returned, and action arguments are cleared.
+        Every message's text, from the user and the agent alike, is replaced with `reason`, and its attachments and attachment warnings, follow-up questions, backend LLM prompt and history, the data actions returned, and action arguments are cleared.
         Evaluation results for the conversation are deleted, the payloads recorded on its trigger and action executions are cleared, and the message recorded on each of its Conversation Kickoff executions is cleared. <br/><br/>
         What is kept: the conversation's metadata, each message's charts, structured answer and app-supplied metadata, the conversation's intelligent field values, its feedback and events, and the users who took part. To wipe a user's data, use `DELETE /users/{userId}` or `DELETE /agentusers/{agentUserId}`.</Warning>
 
@@ -548,8 +548,9 @@ class ConversationClient:
             are unaffected.)
 
         attachments : typing.Optional[typing.Sequence[AttachmentRequest]]
-            The attachments to the message. Image attachments will be sent to the LLM as additional data.
-            Non-image attachments can be stored and downloaded from the API but will not be sent to the LLM.
+            The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+            Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+            The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
 
         transient_data : typing.Optional[typing.Dict[str, str]]
             Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken by this ask request. For example, one may put in user tokens as transient data.
@@ -710,8 +711,9 @@ class ConversationClient:
             are unaffected.)
 
         attachments : typing.Optional[typing.Sequence[AttachmentRequest]]
-            The attachments to the message. Image attachments will be sent to the LLM as additional data.
-            Non-image attachments can be stored and downloaded from the API but will not be sent to the LLM.
+            The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+            Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+            The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
 
         transient_data : typing.Optional[typing.Dict[str, str]]
             Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken by this ask request. For example, one may put in user tokens as transient data.
@@ -939,7 +941,7 @@ class ConversationClient:
             Map of parameter IDs to values provided by the user. All required action fields must be provided.
 
         transient_data : typing.Optional[typing.Dict[str, str]]
-            Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken. For example, one may put in user tokens as transient data.
+            Transient data which the Maven platform will not persist. It is forwarded to the submitted form's action and to any actions the agent runs in its response to the submission, whichever app owns each action. For example, one may put in user tokens as transient data.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1741,7 +1743,7 @@ class AsyncConversationClient:
 
         <Warning>This is a destructive operation and cannot be undone. <br/><br/>
         What is wiped: the conversation's `subject` and `analysis.agentResponse` are cleared, and `analysis.userRequest` is replaced with `reason`.
-        Every message's text, from the user and the agent alike, is replaced with `reason`, and its attachments, follow-up questions, backend LLM prompt and history, the data actions returned, and action arguments are cleared.
+        Every message's text, from the user and the agent alike, is replaced with `reason`, and its attachments and attachment warnings, follow-up questions, backend LLM prompt and history, the data actions returned, and action arguments are cleared.
         Evaluation results for the conversation are deleted, the payloads recorded on its trigger and action executions are cleared, and the message recorded on each of its Conversation Kickoff executions is cleared. <br/><br/>
         What is kept: the conversation's metadata, each message's charts, structured answer and app-supplied metadata, the conversation's intelligent field values, its feedback and events, and the users who took part. To wipe a user's data, use `DELETE /users/{userId}` or `DELETE /agentusers/{agentUserId}`.</Warning>
 
@@ -1966,8 +1968,9 @@ class AsyncConversationClient:
             are unaffected.)
 
         attachments : typing.Optional[typing.Sequence[AttachmentRequest]]
-            The attachments to the message. Image attachments will be sent to the LLM as additional data.
-            Non-image attachments can be stored and downloaded from the API but will not be sent to the LLM.
+            The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+            Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+            The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
 
         transient_data : typing.Optional[typing.Dict[str, str]]
             Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken by this ask request. For example, one may put in user tokens as transient data.
@@ -2136,8 +2139,9 @@ class AsyncConversationClient:
             are unaffected.)
 
         attachments : typing.Optional[typing.Sequence[AttachmentRequest]]
-            The attachments to the message. Image attachments will be sent to the LLM as additional data.
-            Non-image attachments can be stored and downloaded from the API but will not be sent to the LLM.
+            The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+            Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+            The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
 
         transient_data : typing.Optional[typing.Dict[str, str]]
             Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken by this ask request. For example, one may put in user tokens as transient data.
@@ -2390,7 +2394,7 @@ class AsyncConversationClient:
             Map of parameter IDs to values provided by the user. All required action fields must be provided.
 
         transient_data : typing.Optional[typing.Dict[str, str]]
-            Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken. For example, one may put in user tokens as transient data.
+            Transient data which the Maven platform will not persist. It is forwarded to the submitted form's action and to any actions the agent runs in its response to the submission, whichever app owns each action. For example, one may put in user tokens as transient data.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.

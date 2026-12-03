@@ -733,6 +733,7 @@ class RawKnowledgeClient:
         segment_id: typing.Optional[EntityId] = OMIT,
         segment_ids: typing.Optional[typing.Sequence[EntityId]] = OMIT,
         refresh_frequency: typing.Optional[KnowledgeBaseRefreshFrequency] = OMIT,
+        function_bindings: typing.Optional[KnowledgeBaseFunctionBindings] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[KnowledgeBaseResponse]:
         """
@@ -784,6 +785,10 @@ class RawKnowledgeClient:
         refresh_frequency : typing.Optional[KnowledgeBaseRefreshFrequency]
             How often the knowledge base should be refreshed.
 
+        function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
+            The Function versions that sync this knowledge base. A null value unbinds it, so the
+            app's own handler syncs it again.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -809,6 +814,11 @@ class RawKnowledgeClient:
                     object_=segment_ids, annotation=typing.Sequence[EntityId], direction="write"
                 ),
                 "refreshFrequency": refresh_frequency,
+                "functionBindings": convert_and_respect_annotation_metadata(
+                    object_=function_bindings,
+                    annotation=typing.Optional[KnowledgeBaseFunctionBindings],
+                    direction="write",
+                ),
             },
             headers={
                 "content-type": "application/merge-patch+json",
@@ -2744,6 +2754,7 @@ class AsyncRawKnowledgeClient:
         segment_id: typing.Optional[EntityId] = OMIT,
         segment_ids: typing.Optional[typing.Sequence[EntityId]] = OMIT,
         refresh_frequency: typing.Optional[KnowledgeBaseRefreshFrequency] = OMIT,
+        function_bindings: typing.Optional[KnowledgeBaseFunctionBindings] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[KnowledgeBaseResponse]:
         """
@@ -2795,6 +2806,10 @@ class AsyncRawKnowledgeClient:
         refresh_frequency : typing.Optional[KnowledgeBaseRefreshFrequency]
             How often the knowledge base should be refreshed.
 
+        function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
+            The Function versions that sync this knowledge base. A null value unbinds it, so the
+            app's own handler syncs it again.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2820,6 +2835,11 @@ class AsyncRawKnowledgeClient:
                     object_=segment_ids, annotation=typing.Sequence[EntityId], direction="write"
                 ),
                 "refreshFrequency": refresh_frequency,
+                "functionBindings": convert_and_respect_annotation_metadata(
+                    object_=function_bindings,
+                    annotation=typing.Optional[KnowledgeBaseFunctionBindings],
+                    direction="write",
+                ),
             },
             headers={
                 "content-type": "application/merge-patch+json",

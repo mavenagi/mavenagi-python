@@ -27,7 +27,8 @@ class MarketplaceAppDetail(BaseDetailApp):
     """
     The installation's stored configuration, as an object keyed by setting key. Present only
     when the app is installed on this agent. The keys mirror the app's `settingsSchema`, and a
-    key is absent when it has never been set.
+    key is absent when it has never been set, except `image` and `section` keys, which are
+    always present.
     
     Values nest the way the schema does: a `section` entry holds an object of its fields, a
     `oneOf` entry an object of the selected option's fields alongside its `type` discriminator,
@@ -35,7 +36,9 @@ class MarketplaceAppDetail(BaseDetailApp):
     
     Two entry types do not return what is stored:
     
-    - `image` entries return a short-lived presigned download URL, never the file's bytes.
+    - `image` entries return a short-lived presigned download URL, never the file's bytes. The
+      URL is returned whether or not a file was ever uploaded, so it does not show that an
+      image is set. Only an image that was removed returns an empty string.
     - `oauth` entries return `accessToken` redacted, with `scopes` and `status` intact, so the
       connection still reads as connected without exposing the token.
     

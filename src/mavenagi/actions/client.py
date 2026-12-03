@@ -6,6 +6,7 @@ from ..commons.types.action_parameter import ActionParameter
 from ..commons.types.action_response import ActionResponse
 from ..commons.types.entity_id import EntityId
 from ..commons.types.entity_id_base import EntityIdBase
+from ..commons.types.function_version_binding import FunctionVersionBinding
 from ..commons.types.llm_inclusion_status import LlmInclusionStatus
 from ..commons.types.precondition import Precondition
 from ..commons.types.side_effects import SideEffects
@@ -104,6 +105,7 @@ class ActionsClient:
         description: str,
         user_interaction_required: bool,
         user_form_parameters: typing.Sequence[ActionParameter],
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         button_name: typing.Optional[str] = OMIT,
         precondition: typing.Optional[Precondition] = OMIT,
         language: typing.Optional[str] = OMIT,
@@ -131,6 +133,10 @@ class ActionsClient:
 
         user_form_parameters : typing.Sequence[ActionParameter]
             The parameters that the action uses as input. An action will only be executed when all of the required parameters are provided. During execution, actions all have access to the full Conversation and User objects. Parameter values may be inferred from the user's conversation by the LLM.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A bound action runs exactly this version.
+            Omitting it keeps the action's existing binding.
 
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
@@ -192,6 +198,7 @@ class ActionsClient:
             description=description,
             user_interaction_required=user_interaction_required,
             user_form_parameters=user_form_parameters,
+            function_binding=function_binding,
             button_name=button_name,
             precondition=precondition,
             language=language,
@@ -257,6 +264,8 @@ class ActionsClient:
         llm_inclusion_status: typing.Optional[LlmInclusionStatus] = OMIT,
         segment_id: typing.Optional[EntityId] = OMIT,
         side_effects: typing.Optional[SideEffects] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        user_form_parameters: typing.Optional[typing.Sequence[ActionParameter]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ActionResponse:
         """
@@ -290,6 +299,15 @@ class ActionsClient:
         side_effects : typing.Optional[SideEffects]
             Whether executing this action causes side effects.
             A null value clears it back to undeclared.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+        user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
+            The parameters the action collects. A bound action's parameters must match its
+            Function version's exactly, so moving to a version that declares different
+            parameters sends them with `functionBinding` in the same request.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -330,6 +348,8 @@ class ActionsClient:
             llm_inclusion_status=llm_inclusion_status,
             segment_id=segment_id,
             side_effects=side_effects,
+            function_binding=function_binding,
+            user_form_parameters=user_form_parameters,
             request_options=request_options,
         )
         return _response.data
@@ -466,6 +486,7 @@ class AsyncActionsClient:
         description: str,
         user_interaction_required: bool,
         user_form_parameters: typing.Sequence[ActionParameter],
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         button_name: typing.Optional[str] = OMIT,
         precondition: typing.Optional[Precondition] = OMIT,
         language: typing.Optional[str] = OMIT,
@@ -493,6 +514,10 @@ class AsyncActionsClient:
 
         user_form_parameters : typing.Sequence[ActionParameter]
             The parameters that the action uses as input. An action will only be executed when all of the required parameters are provided. During execution, actions all have access to the full Conversation and User objects. Parameter values may be inferred from the user's conversation by the LLM.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A bound action runs exactly this version.
+            Omitting it keeps the action's existing binding.
 
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
@@ -562,6 +587,7 @@ class AsyncActionsClient:
             description=description,
             user_interaction_required=user_interaction_required,
             user_form_parameters=user_form_parameters,
+            function_binding=function_binding,
             button_name=button_name,
             precondition=precondition,
             language=language,
@@ -635,6 +661,8 @@ class AsyncActionsClient:
         llm_inclusion_status: typing.Optional[LlmInclusionStatus] = OMIT,
         segment_id: typing.Optional[EntityId] = OMIT,
         side_effects: typing.Optional[SideEffects] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        user_form_parameters: typing.Optional[typing.Sequence[ActionParameter]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ActionResponse:
         """
@@ -668,6 +696,15 @@ class AsyncActionsClient:
         side_effects : typing.Optional[SideEffects]
             Whether executing this action causes side effects.
             A null value clears it back to undeclared.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this action to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+        user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
+            The parameters the action collects. A bound action's parameters must match its
+            Function version's exactly, so moving to a version that declares different
+            parameters sends them with `functionBinding` in the same request.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -716,6 +753,8 @@ class AsyncActionsClient:
             llm_inclusion_status=llm_inclusion_status,
             segment_id=segment_id,
             side_effects=side_effects,
+            function_binding=function_binding,
+            user_form_parameters=user_form_parameters,
             request_options=request_options,
         )
         return _response.data

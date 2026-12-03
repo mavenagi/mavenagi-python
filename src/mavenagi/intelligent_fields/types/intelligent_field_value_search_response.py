@@ -14,7 +14,11 @@ class IntelligentFieldValueSearchResponse(Page):
     --------
     import datetime
 
-    from mavenagi.commons import EntityId, IntelligentFieldValueResponse
+    from mavenagi.commons import (
+        ChangeAuthor,
+        EntityId,
+        IntelligentFieldValueResponse,
+    )
     from mavenagi.intelligent_fields import IntelligentFieldValueSearchResponse
 
     IntelligentFieldValueSearchResponse(
@@ -40,6 +44,9 @@ class IntelligentFieldValueSearchResponse(Page):
                 rationale="The conversation mentions a production outage affecting multiple customers, indicating high urgency and impact.",
                 created_at=datetime.datetime.fromisoformat(
                     "2024-01-15 10:30:00+00:00",
+                ),
+                created_by=ChangeAuthor(
+                    name="Maven AGI",
                 ),
             )
         ],

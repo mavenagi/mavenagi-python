@@ -7,6 +7,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
+from .change_author import ChangeAuthor
 from .entity_id import EntityId
 from .inbox_item_severity import InboxItemSeverity
 from .inbox_item_status import InboxItemStatus
@@ -26,6 +27,25 @@ class InboxItemBase(UniversalBaseModel):
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")] = pydantic.Field()
     """
     Timestamp when the inbox item was last updated.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who raised the inbox item. Maven raises missing-knowledge and duplicate-document items in
+    the background, so they read "Maven AGI" with no `actingAppId`. A custom item names the
+    app that created it, or the person it acted for. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the inbox item, as `updatedAt` dates it, such as by changing its status.
+    "Maven AGI" when Maven last changed it in the background. An item that changes because a
+    fix was applied to another item names whoever applied that fix. Absent when no one was
+    recorded.
     """
 
     status: InboxItemStatus = pydantic.Field()

@@ -7,6 +7,7 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.entity_id import EntityId
 from ...commons.types.event_trigger_type import EventTriggerType
 from ...commons.types.execution_mode import ExecutionMode
@@ -29,6 +30,7 @@ class CapabilityExecution_Trigger(UniversalBaseModel):
     attempt: int
     subject_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="subjectId")]
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
     capability_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="capabilityId")]
     status: CapabilityExecutionStatus
     completion_reason: typing_extensions.Annotated[
@@ -64,6 +66,7 @@ class CapabilityExecution_ConversationKickoff(UniversalBaseModel):
     ] = "CONVERSATION_KICKOFF"
     subject_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="subjectId")]
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
     capability_id: typing_extensions.Annotated[EntityId, FieldMetadata(alias="capabilityId")]
     status: CapabilityExecutionStatus
     completion_reason: typing_extensions.Annotated[

@@ -12,6 +12,7 @@ from ..commons.types.entity_id_base import EntityIdBase
 from ..commons.types.error_message import ErrorMessage
 from ..commons.types.event_condition import EventCondition
 from ..commons.types.event_trigger_type import EventTriggerType
+from ..commons.types.function_version_binding import FunctionVersionBinding
 from ..core.api_error import ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.http_response import AsyncHttpResponse, HttpResponse
@@ -160,6 +161,7 @@ class RawTriggersClient:
         trigger_id: EntityIdBase,
         type: EventTriggerType,
         name: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
         schedule: typing.Optional[TriggerSchedule] = OMIT,
         wait: typing.Optional[TriggerWait] = OMIT,
@@ -191,6 +193,10 @@ class RawTriggersClient:
 
         name : typing.Optional[str]
             The name of the trigger, displayed to end users. If not set, a name is derived from the app ID and trigger type.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this trigger to. A bound trigger runs exactly this version.
+            Omitting it keeps the trigger's existing binding.
 
         condition : typing.Optional[EventCondition]
             Narrows which events fire this trigger. Without one the trigger fires for every event on
@@ -234,6 +240,9 @@ class RawTriggersClient:
                 "description": description,
                 "triggerId": convert_and_respect_annotation_metadata(
                     object_=trigger_id, annotation=EntityIdBase, direction="write"
+                ),
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=FunctionVersionBinding, direction="write"
                 ),
                 "type": type,
                 "condition": convert_and_respect_annotation_metadata(
@@ -521,6 +530,7 @@ class RawTriggersClient:
         schedule: typing.Optional[TriggerSchedule] = OMIT,
         wait: typing.Optional[TriggerWait] = OMIT,
         rate_limit: typing.Optional[TriggerRateLimit] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[EventTriggerResponse]:
         """
@@ -559,6 +569,10 @@ class RawTriggersClient:
         rate_limit : typing.Optional[TriggerRateLimit]
             Caps how often the trigger is delivered. Omitted leaves the rate limit alone; an explicit null removes it.
 
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this trigger to. A null value unbinds it, so the app's
+            own handler runs it again.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -586,6 +600,9 @@ class RawTriggersClient:
                 ),
                 "rateLimit": convert_and_respect_annotation_metadata(
                     object_=rate_limit, annotation=typing.Optional[TriggerRateLimit], direction="write"
+                ),
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=typing.Optional[FunctionVersionBinding], direction="write"
                 ),
             },
             headers={
@@ -795,6 +812,7 @@ class AsyncRawTriggersClient:
         trigger_id: EntityIdBase,
         type: EventTriggerType,
         name: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
         schedule: typing.Optional[TriggerSchedule] = OMIT,
         wait: typing.Optional[TriggerWait] = OMIT,
@@ -826,6 +844,10 @@ class AsyncRawTriggersClient:
 
         name : typing.Optional[str]
             The name of the trigger, displayed to end users. If not set, a name is derived from the app ID and trigger type.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this trigger to. A bound trigger runs exactly this version.
+            Omitting it keeps the trigger's existing binding.
 
         condition : typing.Optional[EventCondition]
             Narrows which events fire this trigger. Without one the trigger fires for every event on
@@ -869,6 +891,9 @@ class AsyncRawTriggersClient:
                 "description": description,
                 "triggerId": convert_and_respect_annotation_metadata(
                     object_=trigger_id, annotation=EntityIdBase, direction="write"
+                ),
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=FunctionVersionBinding, direction="write"
                 ),
                 "type": type,
                 "condition": convert_and_respect_annotation_metadata(
@@ -1156,6 +1181,7 @@ class AsyncRawTriggersClient:
         schedule: typing.Optional[TriggerSchedule] = OMIT,
         wait: typing.Optional[TriggerWait] = OMIT,
         rate_limit: typing.Optional[TriggerRateLimit] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[EventTriggerResponse]:
         """
@@ -1194,6 +1220,10 @@ class AsyncRawTriggersClient:
         rate_limit : typing.Optional[TriggerRateLimit]
             Caps how often the trigger is delivered. Omitted leaves the rate limit alone; an explicit null removes it.
 
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this trigger to. A null value unbinds it, so the app's
+            own handler runs it again.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1221,6 +1251,9 @@ class AsyncRawTriggersClient:
                 ),
                 "rateLimit": convert_and_respect_annotation_metadata(
                     object_=rate_limit, annotation=typing.Optional[TriggerRateLimit], direction="write"
+                ),
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=typing.Optional[FunctionVersionBinding], direction="write"
                 ),
             },
             headers={

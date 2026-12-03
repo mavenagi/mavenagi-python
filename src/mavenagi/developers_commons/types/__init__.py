@@ -4,6 +4,8 @@
 
 from .app_capability import AppCapability
 from .app_category import AppCategory
+from .app_directory_details import AppDirectoryDetails
+from .app_directory_listing import AppDirectoryListing
 from .app_installed import AppInstalled
 from .app_visibility import AppVisibility
 from .apps_filter import AppsFilter
@@ -20,6 +22,8 @@ from .marketplace_app_detail import MarketplaceAppDetail
 __all__ = [
     "AppCapability",
     "AppCategory",
+    "AppDirectoryDetails",
+    "AppDirectoryListing",
     "AppInstalled",
     "AppVisibility",
     "AppsFilter",

@@ -6,6 +6,7 @@ import typing
 import pydantic
 import typing_extensions
 from ...commons.types.app_user_identifier import AppUserIdentifier
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.execution_mode import ExecutionMode
 from ...commons.types.intelligent_field_value_response import IntelligentFieldValueResponse
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
@@ -83,6 +84,25 @@ class AgentUser(UniversalBaseModel):
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")] = pydantic.Field()
     """
     The date and time the agent user was last updated
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who created the agent user: the caller of the first request that named one of its app users,
+    either `users.createOrUpdate` or, for an anonymous user, a conversation, event, or feedback
+    request naming a user Maven didn't know yet. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the agent user, as `updatedAt` dates it. A `users.createOrUpdate` that
+    identifies a user who was anonymous changes it; a change to an app user's data or identifiers
+    doesn't.
+    Absent when no one was recorded.
     """
 
     identifiers: typing.List[AppUserIdentifier] = pydantic.Field()

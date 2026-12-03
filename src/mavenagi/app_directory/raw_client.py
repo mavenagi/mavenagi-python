@@ -278,8 +278,12 @@ class RawAppDirectoryClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[MarketplaceAppDetail]:
         """
-        Installs the app on the agent, or updates settings for an existing installation. Re-runs the
-        postInstall lifecycle hook on each call. Returns the app as `get` does once the install is
+        Installs the app on the agent, or updates settings for an existing installation. Runs the
+        app's preInstall hook first: the app may store different settings than the ones sent, or
+        reject them with a 400. When the app names the rejected settings, the 400's `reason` is
+        `INVALID_SETTINGS` and its `fieldErrors` name each one; otherwise it has no `reason`. If the app returned settings and the stored settings changed while
+        the hook ran, answers 409; reload them and retry. Re-runs the postInstall lifecycle hook on
+        each call. Returns the app as `get` does once the install is
         done, with its settings and post-install `instructions` filled in for the agent.
 
         The app may not work yet. Finish its setup as `get` describes: follow `instructions`, hand
@@ -987,8 +991,12 @@ class AsyncRawAppDirectoryClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[MarketplaceAppDetail]:
         """
-        Installs the app on the agent, or updates settings for an existing installation. Re-runs the
-        postInstall lifecycle hook on each call. Returns the app as `get` does once the install is
+        Installs the app on the agent, or updates settings for an existing installation. Runs the
+        app's preInstall hook first: the app may store different settings than the ones sent, or
+        reject them with a 400. When the app names the rejected settings, the 400's `reason` is
+        `INVALID_SETTINGS` and its `fieldErrors` name each one; otherwise it has no `reason`. If the app returned settings and the stored settings changed while
+        the hook ran, answers 409; reload them and retry. Re-runs the postInstall lifecycle hook on
+        each call. Returns the app as `get` does once the install is
         done, with its settings and post-install `instructions` filled in for the agent.
 
         The app may not work yet. Finish its setup as `get` describes: follow `instructions`, hand

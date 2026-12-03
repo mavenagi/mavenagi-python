@@ -3,6 +3,7 @@
 import typing
 
 from ..commons.types.entity_id_base import EntityIdBase
+from ..commons.types.function_version_binding import FunctionVersionBinding
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from .raw_client import AsyncRawConversationKickoffsClient, RawConversationKickoffsClient
@@ -33,6 +34,7 @@ class ConversationKickoffsClient:
         kickoff_id: EntityIdBase,
         name: str,
         description: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ConversationKickoff:
         """
@@ -58,6 +60,10 @@ class ConversationKickoffsClient:
 
         description : typing.Optional[str]
             What the kickoff does, shown to whoever manages the agent.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A bound kickoff runs exactly this
+            version. Omitting it keeps the kickoff's existing binding.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -87,7 +93,11 @@ class ConversationKickoffsClient:
         )
         """
         _response = self._raw_client.create_or_update(
-            kickoff_id=kickoff_id, name=name, description=description, request_options=request_options
+            kickoff_id=kickoff_id,
+            name=name,
+            description=description,
+            function_binding=function_binding,
+            request_options=request_options,
         )
         return _response.data
 
@@ -113,6 +123,7 @@ class AsyncConversationKickoffsClient:
         kickoff_id: EntityIdBase,
         name: str,
         description: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> ConversationKickoff:
         """
@@ -138,6 +149,10 @@ class AsyncConversationKickoffsClient:
 
         description : typing.Optional[str]
             What the kickoff does, shown to whoever manages the agent.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A bound kickoff runs exactly this
+            version. Omitting it keeps the kickoff's existing binding.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -175,6 +190,10 @@ class AsyncConversationKickoffsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.create_or_update(
-            kickoff_id=kickoff_id, name=name, description=description, request_options=request_options
+            kickoff_id=kickoff_id,
+            name=name,
+            description=description,
+            function_binding=function_binding,
+            request_options=request_options,
         )
         return _response.data

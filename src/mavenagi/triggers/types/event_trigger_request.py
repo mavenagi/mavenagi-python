@@ -7,6 +7,7 @@ import typing
 import pydantic
 import typing_extensions
 from ...commons.types.entity_id_base import EntityIdBase
+from ...commons.types.function_version_binding import FunctionVersionBinding
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 from .event_trigger_base import EventTriggerBase
@@ -41,6 +42,14 @@ class EventTriggerRequest(EventTriggerBase):
     trigger_id: typing_extensions.Annotated[EntityIdBase, FieldMetadata(alias="triggerId")] = pydantic.Field()
     """
     ID that uniquely identifies this event trigger
+    """
+
+    function_binding: typing_extensions.Annotated[
+        typing.Optional[FunctionVersionBinding], FieldMetadata(alias="functionBinding")
+    ] = pydantic.Field(default=None)
+    """
+    The Function version to bind this trigger to. A bound trigger runs exactly this version.
+    Omitting it keeps the trigger's existing binding.
     """
 
     if IS_PYDANTIC_V2:

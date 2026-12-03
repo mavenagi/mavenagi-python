@@ -20,7 +20,7 @@ class SubmitActionFormRequest(UniversalBaseModel):
         typing.Optional[typing.Dict[str, str]], FieldMetadata(alias="transientData")
     ] = pydantic.Field(default=None)
     """
-    Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken. For example, one may put in user tokens as transient data.
+    Transient data which the Maven platform will not persist. It is forwarded to the submitted form's action and to any actions the agent runs in its response to the submission, whichever app owns each action. For example, one may put in user tokens as transient data.
     """
 
     if IS_PYDANTIC_V2:

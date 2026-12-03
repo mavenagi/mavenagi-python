@@ -41,8 +41,9 @@ class AskRequestFields(UniversalBaseModel):
 
     attachments: typing.Optional[typing.List[AttachmentRequest]] = pydantic.Field(default=None)
     """
-    The attachments to the message. Image attachments will be sent to the LLM as additional data.
-    Non-image attachments can be stored and downloaded from the API but will not be sent to the LLM.
+    The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+    Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+    The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
     """
 
     transient_data: typing_extensions.Annotated[

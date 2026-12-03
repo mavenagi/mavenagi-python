@@ -5,6 +5,8 @@
 from .types import (
     AppCapability,
     AppCategory,
+    AppDirectoryDetails,
+    AppDirectoryListing,
     AppInstalled,
     AppVisibility,
     AppsFilter,
@@ -22,6 +24,8 @@ from .types import (
 __all__ = [
     "AppCapability",
     "AppCategory",
+    "AppDirectoryDetails",
+    "AppDirectoryListing",
     "AppInstalled",
     "AppVisibility",
     "AppsFilter",

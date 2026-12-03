@@ -3,8 +3,11 @@
 import typing
 
 import pydantic
+import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ...core.serialization import FieldMetadata
 from .error_reason import ErrorReason
+from .field_error import FieldError
 
 
 class ErrorMessage(UniversalBaseModel):
@@ -26,6 +29,13 @@ class ErrorMessage(UniversalBaseModel):
     reason: typing.Optional[ErrorReason] = pydantic.Field(default=None)
     """
     Machine-readable reason for the failure, when the API defines one. Match on this rather than on `message`, whose wording may change.
+    """
+
+    field_errors: typing_extensions.Annotated[
+        typing.Optional[typing.List[FieldError]], FieldMetadata(alias="fieldErrors")
+    ] = pydantic.Field(default=None)
+    """
+    The fields the request was rejected for, each with its own message. Set with reason `INVALID_SETTINGS`.
     """
 
     if IS_PYDANTIC_V2:

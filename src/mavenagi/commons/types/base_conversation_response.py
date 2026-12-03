@@ -7,6 +7,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
+from .change_author import ChangeAuthor
 from .conversation_analysis import ConversationAnalysis
 from .conversation_mode import ConversationMode
 from .conversation_summary import ConversationSummary
@@ -47,6 +48,20 @@ class BaseConversationResponse(UniversalBaseModel):
     )
     """
     The date and time the conversation was last updated
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    The caller whose request started the conversation. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the conversation, as `updatedAt` dates it. Maven's own background work on the conversation, such as categorizing it or detecting its language, counts as a change and reads "Maven AGI" with no `actingAppId`, so this often names Maven rather than the last caller. Absent when no one was recorded.
     """
 
     tags: typing.Optional[typing.Set[str]] = pydantic.Field(default=None)

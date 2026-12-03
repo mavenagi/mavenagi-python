@@ -7,6 +7,7 @@ import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 from .attachment_response import AttachmentResponse
+from .change_author import ChangeAuthor
 from .entity_id import EntityId
 from .message_status import MessageStatus
 from .user_message_base import UserMessageBase
@@ -53,6 +54,20 @@ class UserMessage(UserMessageBase):
     * `SENT`: The message has been sent to the user.
     * `FAILED`: The message sending encountered an error.
     * `UNKNOWN`: The message status is unknown.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who sent the request that added this message. This is the caller, such as an app or a person signed in through one, not necessarily the user in `userId`. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed this message, as `updatedAt` dates it. Absent when no one was recorded.
     """
 
     response_state: typing_extensions.Annotated[

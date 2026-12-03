@@ -7,6 +7,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
+from .change_author import ChangeAuthor
 from .entity_id import EntityId
 from .feedback_base import FeedbackBase
 
@@ -80,6 +81,17 @@ class Feedback(FeedbackBase):
     )
     """
     The date and time the feedback was created
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who recorded the feedback through `createFeedback`: the person an app acted for when they were
+    signed in to Maven, or the app itself when it acted for no one. This is the caller, not the
+    user the feedback came from, which is `userId`. Only the `createFeedback` response returns
+    it; the `Feedback` sent to a developer app's `feedbackCreatedOrUpdated` hook doesn't carry it.
+    Absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

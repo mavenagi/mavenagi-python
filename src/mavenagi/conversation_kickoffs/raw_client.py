@@ -10,6 +10,7 @@ from ..commons.errors.server_error import ServerError
 from ..commons.errors.too_many_requests_error import TooManyRequestsError
 from ..commons.types.entity_id_base import EntityIdBase
 from ..commons.types.error_message import ErrorMessage
+from ..commons.types.function_version_binding import FunctionVersionBinding
 from ..core.api_error import ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.http_response import AsyncHttpResponse, HttpResponse
@@ -32,6 +33,7 @@ class RawConversationKickoffsClient:
         kickoff_id: EntityIdBase,
         name: str,
         description: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ConversationKickoff]:
         """
@@ -58,6 +60,10 @@ class RawConversationKickoffsClient:
         description : typing.Optional[str]
             What the kickoff does, shown to whoever manages the agent.
 
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A bound kickoff runs exactly this
+            version. Omitting it keeps the kickoff's existing binding.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -74,6 +80,9 @@ class RawConversationKickoffsClient:
                 ),
                 "name": name,
                 "description": description,
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=FunctionVersionBinding, direction="write"
+                ),
             },
             request_options=request_options,
             omit=OMIT,
@@ -159,6 +168,7 @@ class AsyncRawConversationKickoffsClient:
         kickoff_id: EntityIdBase,
         name: str,
         description: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ConversationKickoff]:
         """
@@ -185,6 +195,10 @@ class AsyncRawConversationKickoffsClient:
         description : typing.Optional[str]
             What the kickoff does, shown to whoever manages the agent.
 
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A bound kickoff runs exactly this
+            version. Omitting it keeps the kickoff's existing binding.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -201,6 +215,9 @@ class AsyncRawConversationKickoffsClient:
                 ),
                 "name": name,
                 "description": description,
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=FunctionVersionBinding, direction="write"
+                ),
             },
             request_options=request_options,
             omit=OMIT,
