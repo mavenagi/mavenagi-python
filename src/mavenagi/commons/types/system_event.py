@@ -3,15 +3,28 @@
 import typing
 
 import pydantic
+import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
+from ...core.serialization import FieldMetadata
 from .entity_id import EntityId
+from .leveled_entity_id import LeveledEntityId
 from .novel_system_event_no_id import NovelSystemEventNoId
 
 
 class SystemEvent(NovelSystemEventNoId):
-    id: EntityId = pydantic.Field()
+    id: typing.Optional[EntityId] = pydantic.Field(default=None)
     """
-    The unique ID of the event
+    The unique ID of the event. Use `leveledId`. An organization's own event, which belongs to
+    none of its agents, has none.
+    """
+
+    leveled_id: typing_extensions.Annotated[typing.Optional[LeveledEntityId], FieldMetadata(alias="leveledId")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    The unique ID of the event, with the level it lives at: `AGENT`, or `ORGANIZATION` for an
+    organization's own event, which only a search or get made without an agent returns. Set on
+    every event a search, get, or create returns; event hooks don't carry it yet.
     """
 
     if IS_PYDANTIC_V2:

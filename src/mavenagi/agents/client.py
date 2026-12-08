@@ -13,6 +13,7 @@ from .types.agent_environment import AgentEnvironment
 from .types.agent_field import AgentField
 from .types.agent_filter import AgentFilter
 from .types.agent_migrations_patch import AgentMigrationsPatch
+from .types.agent_status import AgentStatus
 from .types.agents_search_response import AgentsSearchResponse
 from .types.versioned_agent_settings import VersionedAgentSettings
 
@@ -247,6 +248,7 @@ class AgentsClient:
         *,
         name: typing.Optional[str] = OMIT,
         environment: typing.Optional[AgentEnvironment] = OMIT,
+        status: typing.Optional[AgentStatus] = OMIT,
         default_timezone: typing.Optional[str] = OMIT,
         enabled_pii_categories: typing.Optional[typing.Set[PiiCategory]] = OMIT,
         migrations: typing.Optional[AgentMigrationsPatch] = OMIT,
@@ -278,6 +280,9 @@ class AgentsClient:
 
         environment : typing.Optional[AgentEnvironment]
             The environment of the agent.
+
+        status : typing.Optional[AgentStatus]
+            Archive the agent with `INACTIVE`, or bring an archived agent back with `ACTIVE`. See `Agent.status`.
 
         default_timezone : typing.Optional[str]
             The agent's default timezone. This is used when a timezone is not set on a conversation.
@@ -352,6 +357,7 @@ class AgentsClient:
             agent_reference_id,
             name=name,
             environment=environment,
+            status=status,
             default_timezone=default_timezone,
             enabled_pii_categories=enabled_pii_categories,
             migrations=migrations,
@@ -825,6 +831,7 @@ class AsyncAgentsClient:
         *,
         name: typing.Optional[str] = OMIT,
         environment: typing.Optional[AgentEnvironment] = OMIT,
+        status: typing.Optional[AgentStatus] = OMIT,
         default_timezone: typing.Optional[str] = OMIT,
         enabled_pii_categories: typing.Optional[typing.Set[PiiCategory]] = OMIT,
         migrations: typing.Optional[AgentMigrationsPatch] = OMIT,
@@ -856,6 +863,9 @@ class AsyncAgentsClient:
 
         environment : typing.Optional[AgentEnvironment]
             The environment of the agent.
+
+        status : typing.Optional[AgentStatus]
+            Archive the agent with `INACTIVE`, or bring an archived agent back with `ACTIVE`. See `Agent.status`.
 
         default_timezone : typing.Optional[str]
             The agent's default timezone. This is used when a timezone is not set on a conversation.
@@ -938,6 +948,7 @@ class AsyncAgentsClient:
             agent_reference_id,
             name=name,
             environment=environment,
+            status=status,
             default_timezone=default_timezone,
             enabled_pii_categories=enabled_pii_categories,
             migrations=migrations,

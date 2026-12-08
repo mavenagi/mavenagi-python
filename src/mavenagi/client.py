@@ -20,11 +20,13 @@ from .core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from .customers.client import AsyncCustomersClient, CustomersClient
 from .environment import MavenAGIEnvironment
 from .events.client import AsyncEventsClient, EventsClient
+from .functions.client import AsyncFunctionsClient, FunctionsClient
 from .inbox.client import AsyncInboxClient, InboxClient
 from .integrations.client import AsyncIntegrationsClient, IntegrationsClient
 from .intelligent_fields.client import AsyncIntelligentFieldsClient, IntelligentFieldsClient
 from .knowledge.client import AsyncKnowledgeClient, KnowledgeClient
 from .organizations.client import AsyncOrganizationsClient, OrganizationsClient
+from .scenarios.client import AsyncScenariosClient, ScenariosClient
 from .segments.client import AsyncSegmentsClient, SegmentsClient
 from .translations.client import AsyncTranslationsClient, TranslationsClient
 from .triggers.client import AsyncTriggersClient, TriggersClient
@@ -127,11 +129,13 @@ class MavenAGI:
         self.conversation = ConversationClient(client_wrapper=self._client_wrapper)
         self.customers = CustomersClient(client_wrapper=self._client_wrapper)
         self.events = EventsClient(client_wrapper=self._client_wrapper)
+        self.functions = FunctionsClient(client_wrapper=self._client_wrapper)
         self.inbox = InboxClient(client_wrapper=self._client_wrapper)
         self.integrations = IntegrationsClient(client_wrapper=self._client_wrapper)
         self.intelligent_fields = IntelligentFieldsClient(client_wrapper=self._client_wrapper)
         self.knowledge = KnowledgeClient(client_wrapper=self._client_wrapper)
         self.organizations = OrganizationsClient(client_wrapper=self._client_wrapper)
+        self.scenarios = ScenariosClient(client_wrapper=self._client_wrapper)
         self.segments = SegmentsClient(client_wrapper=self._client_wrapper)
         self.translations = TranslationsClient(client_wrapper=self._client_wrapper)
         self.triggers = TriggersClient(client_wrapper=self._client_wrapper)
@@ -234,11 +238,13 @@ class AsyncMavenAGI:
         self.conversation = AsyncConversationClient(client_wrapper=self._client_wrapper)
         self.customers = AsyncCustomersClient(client_wrapper=self._client_wrapper)
         self.events = AsyncEventsClient(client_wrapper=self._client_wrapper)
+        self.functions = AsyncFunctionsClient(client_wrapper=self._client_wrapper)
         self.inbox = AsyncInboxClient(client_wrapper=self._client_wrapper)
         self.integrations = AsyncIntegrationsClient(client_wrapper=self._client_wrapper)
         self.intelligent_fields = AsyncIntelligentFieldsClient(client_wrapper=self._client_wrapper)
         self.knowledge = AsyncKnowledgeClient(client_wrapper=self._client_wrapper)
         self.organizations = AsyncOrganizationsClient(client_wrapper=self._client_wrapper)
+        self.scenarios = AsyncScenariosClient(client_wrapper=self._client_wrapper)
         self.segments = AsyncSegmentsClient(client_wrapper=self._client_wrapper)
         self.translations = AsyncTranslationsClient(client_wrapper=self._client_wrapper)
         self.triggers = AsyncTriggersClient(client_wrapper=self._client_wrapper)

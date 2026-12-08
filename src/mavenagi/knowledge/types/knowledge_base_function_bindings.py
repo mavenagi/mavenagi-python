@@ -11,7 +11,8 @@ from ...core.serialization import FieldMetadata
 
 class KnowledgeBaseFunctionBindings(UniversalBaseModel):
     """
-    The three Function versions that sync a knowledge base, all in its own app.
+    The three Function versions that sync a knowledge base. Each Function is in the knowledge
+    base's own app or in an app installed on its agent.
     """
 
     fetch_metadata: typing_extensions.Annotated[FunctionVersionBinding, FieldMetadata(alias="fetchMetadata")] = (

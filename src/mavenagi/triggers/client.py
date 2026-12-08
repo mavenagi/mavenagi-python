@@ -134,6 +134,12 @@ class TriggersClient:
             The Function version to bind this trigger to. A bound trigger runs exactly this version.
             Omitting it keeps the trigger's existing binding.
 
+            Bind a Function only to a trigger that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its triggers again on every
+            install and update, which replaces what it set, so a trigger it owns can stop matching the
+            Function. To run new code in place of such a trigger, create a new trigger owned by your app
+            and bind that. The Function itself can belong to any app.
+
         condition : typing.Optional[EventCondition]
             Narrows which events fire this trigger. Without one the trigger fires for every event on
             the agent. Re-registering writes whatever condition the request carries, so omitting it
@@ -287,6 +293,7 @@ class TriggersClient:
         trigger_reference_id: str,
         *,
         app_id: typing.Optional[str] = None,
+        type: typing.Optional[EventTriggerType] = OMIT,
         enabled: typing.Optional[bool] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
         schedule: typing.Optional[TriggerSchedule] = OMIT,
@@ -296,8 +303,13 @@ class TriggersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> EventTriggerResponse:
         """
-        Updates an event trigger. `enabled`, `condition`, `schedule`, `wait` and `rateLimit` are
-        the editable fields.
+        Updates an event trigger. `type`, `enabled`, `condition`, `schedule`, `wait` and
+        `rateLimit` are the editable fields. To change its name or description, use the
+        capabilities PATCH.
+
+        Only an `EVENT_CREATED` trigger can have a `condition`, `schedule`, `wait` or `rateLimit`.
+        To change `type` to anything else, set each of those that the trigger has to null in the
+        same request. Otherwise the request fails with a 400.
 
         While timing is not available for the agent, setting `schedule`, `wait` or `rateLimit`
         answers 400. Clearing one with an explicit null still succeeds; a trigger whose
@@ -315,6 +327,11 @@ class TriggersClient:
 
         app_id : typing.Optional[str]
             The App ID of the trigger to update. If not provided, the ID of the calling app will be used.
+
+        type : typing.Optional[EventTriggerType]
+            The type of event the trigger handles. Only a trigger bound to a Function, after
+            this request, takes it; for any other trigger the request fails with a 400, because
+            the app that registered the trigger sets its type again on every install and update.
 
         enabled : typing.Optional[bool]
             Whether the trigger will be called by Maven.
@@ -334,6 +351,12 @@ class TriggersClient:
         function_binding : typing.Optional[FunctionVersionBinding]
             The Function version to bind this trigger to. A null value unbinds it, so the app's
             own handler runs it again.
+
+            Bind a Function only to a trigger that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its triggers again on every
+            install and update, which replaces what it set, so a trigger it owns can stop matching the
+            Function. To run new code in place of such a trigger, create a new trigger owned by your app
+            and bind that. The Function itself can belong to any app.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -361,6 +384,7 @@ class TriggersClient:
         _response = self._raw_client.partial_update(
             trigger_reference_id,
             app_id=app_id,
+            type=type,
             enabled=enabled,
             condition=condition,
             schedule=schedule,
@@ -493,6 +517,12 @@ class AsyncTriggersClient:
         function_binding : typing.Optional[FunctionVersionBinding]
             The Function version to bind this trigger to. A bound trigger runs exactly this version.
             Omitting it keeps the trigger's existing binding.
+
+            Bind a Function only to a trigger that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its triggers again on every
+            install and update, which replaces what it set, so a trigger it owns can stop matching the
+            Function. To run new code in place of such a trigger, create a new trigger owned by your app
+            and bind that. The Function itself can belong to any app.
 
         condition : typing.Optional[EventCondition]
             Narrows which events fire this trigger. Without one the trigger fires for every event on
@@ -673,6 +703,7 @@ class AsyncTriggersClient:
         trigger_reference_id: str,
         *,
         app_id: typing.Optional[str] = None,
+        type: typing.Optional[EventTriggerType] = OMIT,
         enabled: typing.Optional[bool] = OMIT,
         condition: typing.Optional[EventCondition] = OMIT,
         schedule: typing.Optional[TriggerSchedule] = OMIT,
@@ -682,8 +713,13 @@ class AsyncTriggersClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> EventTriggerResponse:
         """
-        Updates an event trigger. `enabled`, `condition`, `schedule`, `wait` and `rateLimit` are
-        the editable fields.
+        Updates an event trigger. `type`, `enabled`, `condition`, `schedule`, `wait` and
+        `rateLimit` are the editable fields. To change its name or description, use the
+        capabilities PATCH.
+
+        Only an `EVENT_CREATED` trigger can have a `condition`, `schedule`, `wait` or `rateLimit`.
+        To change `type` to anything else, set each of those that the trigger has to null in the
+        same request. Otherwise the request fails with a 400.
 
         While timing is not available for the agent, setting `schedule`, `wait` or `rateLimit`
         answers 400. Clearing one with an explicit null still succeeds; a trigger whose
@@ -701,6 +737,11 @@ class AsyncTriggersClient:
 
         app_id : typing.Optional[str]
             The App ID of the trigger to update. If not provided, the ID of the calling app will be used.
+
+        type : typing.Optional[EventTriggerType]
+            The type of event the trigger handles. Only a trigger bound to a Function, after
+            this request, takes it; for any other trigger the request fails with a 400, because
+            the app that registered the trigger sets its type again on every install and update.
 
         enabled : typing.Optional[bool]
             Whether the trigger will be called by Maven.
@@ -720,6 +761,12 @@ class AsyncTriggersClient:
         function_binding : typing.Optional[FunctionVersionBinding]
             The Function version to bind this trigger to. A null value unbinds it, so the app's
             own handler runs it again.
+
+            Bind a Function only to a trigger that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its triggers again on every
+            install and update, which replaces what it set, so a trigger it owns can stop matching the
+            Function. To run new code in place of such a trigger, create a new trigger owned by your app
+            and bind that. The Function itself can belong to any app.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -755,6 +802,7 @@ class AsyncTriggersClient:
         _response = await self._raw_client.partial_update(
             trigger_reference_id,
             app_id=app_id,
+            type=type,
             enabled=enabled,
             condition=condition,
             schedule=schedule,

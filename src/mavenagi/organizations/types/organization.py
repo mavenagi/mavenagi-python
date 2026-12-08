@@ -10,6 +10,7 @@ from ...commons.types.entity_id_base import EntityIdBase
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 from .base_organization import BaseOrganization
+from .organization_status import OrganizationStatus
 
 
 class Organization(BaseOrganization):
@@ -44,6 +45,11 @@ class Organization(BaseOrganization):
     )
     """
     Who last changed the organization, as `updatedAt` dates it. Absent when no one was recorded.
+    """
+
+    status: OrganizationStatus = pydantic.Field()
+    """
+    Whether the organization is archived (`INACTIVE`). Set through `patch`. Organizations start `ACTIVE`.
     """
 
     if IS_PYDANTIC_V2:

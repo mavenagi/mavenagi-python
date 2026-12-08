@@ -138,6 +138,12 @@ class ActionsClient:
             The Function version to bind this action to. A bound action runs exactly this version.
             Omitting it keeps the action's existing binding.
 
+            Bind a Function only to a action that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its actions again on every
+            install and update, which replaces what it set, so a action it owns can stop matching the
+            Function. To run new code in place of such a action, create a new action owned by your app
+            and bind that. The Function itself can belong to any app.
+
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
 
@@ -260,6 +266,7 @@ class ActionsClient:
         action_reference_id: str,
         *,
         app_id: typing.Optional[str] = OMIT,
+        user_interaction_required: typing.Optional[bool] = OMIT,
         instructions: typing.Optional[str] = OMIT,
         llm_inclusion_status: typing.Optional[LlmInclusionStatus] = OMIT,
         segment_id: typing.Optional[EntityId] = OMIT,
@@ -284,6 +291,12 @@ class ActionsClient:
         app_id : typing.Optional[str]
             The App ID of the action to patch. If not provided the ID of the calling app will be used.
 
+        user_interaction_required : typing.Optional[bool]
+            Whether the action requires user interaction to execute. An action with a `FILE`
+            parameter must require it. Only an action bound to a Function, after this request,
+            takes it; for any other action the request fails with a 400, because the app that
+            registered the action sets this value again on every install and update.
+
         instructions : typing.Optional[str]
             The instructions given to the LLM when determining whether to execute the action.
 
@@ -303,6 +316,12 @@ class ActionsClient:
         function_binding : typing.Optional[FunctionVersionBinding]
             The Function version to bind this action to. A null value unbinds it, so the app's
             own handler runs it again.
+
+            Bind a Function only to a action that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its actions again on every
+            install and update, which replaces what it set, so a action it owns can stop matching the
+            Function. To run new code in place of such a action, create a new action owned by your app
+            and bind that. The Function itself can belong to any app.
 
         user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
             The parameters the action collects. A bound action's parameters must match its
@@ -344,6 +363,7 @@ class ActionsClient:
         _response = self._raw_client.patch(
             action_reference_id,
             app_id=app_id,
+            user_interaction_required=user_interaction_required,
             instructions=instructions,
             llm_inclusion_status=llm_inclusion_status,
             segment_id=segment_id,
@@ -519,6 +539,12 @@ class AsyncActionsClient:
             The Function version to bind this action to. A bound action runs exactly this version.
             Omitting it keeps the action's existing binding.
 
+            Bind a Function only to a action that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its actions again on every
+            install and update, which replaces what it set, so a action it owns can stop matching the
+            Function. To run new code in place of such a action, create a new action owned by your app
+            and bind that. The Function itself can belong to any app.
+
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
 
@@ -657,6 +683,7 @@ class AsyncActionsClient:
         action_reference_id: str,
         *,
         app_id: typing.Optional[str] = OMIT,
+        user_interaction_required: typing.Optional[bool] = OMIT,
         instructions: typing.Optional[str] = OMIT,
         llm_inclusion_status: typing.Optional[LlmInclusionStatus] = OMIT,
         segment_id: typing.Optional[EntityId] = OMIT,
@@ -681,6 +708,12 @@ class AsyncActionsClient:
         app_id : typing.Optional[str]
             The App ID of the action to patch. If not provided the ID of the calling app will be used.
 
+        user_interaction_required : typing.Optional[bool]
+            Whether the action requires user interaction to execute. An action with a `FILE`
+            parameter must require it. Only an action bound to a Function, after this request,
+            takes it; for any other action the request fails with a 400, because the app that
+            registered the action sets this value again on every install and update.
+
         instructions : typing.Optional[str]
             The instructions given to the LLM when determining whether to execute the action.
 
@@ -700,6 +733,12 @@ class AsyncActionsClient:
         function_binding : typing.Optional[FunctionVersionBinding]
             The Function version to bind this action to. A null value unbinds it, so the app's
             own handler runs it again.
+
+            Bind a Function only to a action that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its actions again on every
+            install and update, which replaces what it set, so a action it owns can stop matching the
+            Function. To run new code in place of such a action, create a new action owned by your app
+            and bind that. The Function itself can belong to any app.
 
         user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
             The parameters the action collects. A bound action's parameters must match its
@@ -749,6 +788,7 @@ class AsyncActionsClient:
         _response = await self._raw_client.patch(
             action_reference_id,
             app_id=app_id,
+            user_interaction_required=user_interaction_required,
             instructions=instructions,
             llm_inclusion_status=llm_inclusion_status,
             segment_id=segment_id,

@@ -24,6 +24,8 @@ from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..core.serialization import convert_and_respect_annotation_metadata
 from .types.organization import Organization
+from .types.organization_status import OrganizationStatus
+from .types.organizations_search_response import OrganizationsSearchResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -32,6 +34,122 @@ OMIT = typing.cast(typing.Any, ...)
 class RawOrganizationsClient:
     def __init__(self, *, client_wrapper: SyncClientWrapper):
         self._client_wrapper = client_wrapper
+
+    def search(
+        self,
+        *,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[OrganizationsSearchResponse]:
+        """
+        Search for organizations across Maven, sorted by organization ID, ascending unless
+        `sortDesc` is true. An organization is returned whether or not it has agents.
+        A page holds at most 1000 organizations.
+
+        Only Maven staff hold this permission.
+
+        <Note>**Required permission:** `read:all-organizations`</Note>
+
+        Parameters
+        ----------
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[OrganizationsSearchResponse]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "v1/organizations",
+            method="POST",
+            json={
+                "page": page,
+                "size": size,
+                "sortDesc": sort_desc,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    OrganizationsSearchResponse,
+                    parse_obj_as(
+                        type_=OrganizationsSearchResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
     def create(
         self,
@@ -247,6 +365,7 @@ class RawOrganizationsClient:
         *,
         name: typing.Optional[str] = OMIT,
         default_language: typing.Optional[str] = OMIT,
+        status: typing.Optional[OrganizationStatus] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Organization]:
         """
@@ -266,6 +385,9 @@ class RawOrganizationsClient:
         default_language : typing.Optional[str]
             The default language for the organization in ISO 639-1 code format.
 
+        status : typing.Optional[OrganizationStatus]
+            Archive the organization with `INACTIVE`, or bring an archived organization back with `ACTIVE`. Archiving fails with a conflict while any of the organization's agents is `ACTIVE`: archive the agents first. See `Organization.status`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -279,6 +401,7 @@ class RawOrganizationsClient:
             json={
                 "name": name,
                 "defaultLanguage": default_language,
+                "status": status,
             },
             request_options=request_options,
             omit=OMIT,
@@ -695,6 +818,122 @@ class AsyncRawOrganizationsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
         self._client_wrapper = client_wrapper
 
+    async def search(
+        self,
+        *,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[OrganizationsSearchResponse]:
+        """
+        Search for organizations across Maven, sorted by organization ID, ascending unless
+        `sortDesc` is true. An organization is returned whether or not it has agents.
+        A page holds at most 1000 organizations.
+
+        Only Maven staff hold this permission.
+
+        <Note>**Required permission:** `read:all-organizations`</Note>
+
+        Parameters
+        ----------
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[OrganizationsSearchResponse]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "v1/organizations",
+            method="POST",
+            json={
+                "page": page,
+                "size": size,
+                "sortDesc": sort_desc,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    OrganizationsSearchResponse,
+                    parse_obj_as(
+                        type_=OrganizationsSearchResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     async def create(
         self,
         organization_reference_id: str,
@@ -909,6 +1148,7 @@ class AsyncRawOrganizationsClient:
         *,
         name: typing.Optional[str] = OMIT,
         default_language: typing.Optional[str] = OMIT,
+        status: typing.Optional[OrganizationStatus] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Organization]:
         """
@@ -928,6 +1168,9 @@ class AsyncRawOrganizationsClient:
         default_language : typing.Optional[str]
             The default language for the organization in ISO 639-1 code format.
 
+        status : typing.Optional[OrganizationStatus]
+            Archive the organization with `INACTIVE`, or bring an archived organization back with `ACTIVE`. Archiving fails with a conflict while any of the organization's agents is `ACTIVE`: archive the agents first. See `Organization.status`.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -941,6 +1184,7 @@ class AsyncRawOrganizationsClient:
             json={
                 "name": name,
                 "defaultLanguage": default_language,
+                "status": status,
             },
             request_options=request_options,
             omit=OMIT,

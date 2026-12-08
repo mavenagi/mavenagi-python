@@ -36,10 +36,16 @@ class AskRequest(AskRequestBase):
     )
     """
 
-    user_id: typing_extensions.Annotated[EntityIdBase, FieldMetadata(alias="userId")] = pydantic.Field()
+    user_id: typing_extensions.Annotated[typing.Optional[EntityIdBase], FieldMetadata(alias="userId")] = pydantic.Field(
+        default=None
+    )
     """
     Externally supplied ID to uniquely identify the user that created this message. On a conversation
     with a `users` audience, a `USER_MESSAGE` ask from a user outside it is rejected with a 400.
+    
+    Required unless a person signed in through Maven for the token; otherwise, a missing `userId` is
+    a 400. With a token that a person signed in for, you can omit it, and the ask is then from that
+    person. In a simulation conversation, name a simulation user.
     """
 
     if IS_PYDANTIC_V2:

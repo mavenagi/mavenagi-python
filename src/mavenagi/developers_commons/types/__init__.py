@@ -2,17 +2,20 @@
 
 # isort: skip_file
 
+from .app import App
 from .app_capability import AppCapability
 from .app_category import AppCategory
 from .app_directory_details import AppDirectoryDetails
 from .app_directory_listing import AppDirectoryListing
 from .app_installed import AppInstalled
+from .app_response import AppResponse
 from .app_visibility import AppVisibility
 from .apps_filter import AppsFilter
 from .apps_response import AppsResponse
 from .base_app import BaseApp
 from .base_detail_app import BaseDetailApp
 from .count_by_filter_result import CountByFilterResult
+from .deployment_type import DeploymentType
 from .developer_organization import DeveloperOrganization
 from .github_repository import GithubRepository
 from .link import Link
@@ -20,17 +23,20 @@ from .marketplace_app import MarketplaceApp
 from .marketplace_app_detail import MarketplaceAppDetail
 
 __all__ = [
+    "App",
     "AppCapability",
     "AppCategory",
     "AppDirectoryDetails",
     "AppDirectoryListing",
     "AppInstalled",
+    "AppResponse",
     "AppVisibility",
     "AppsFilter",
     "AppsResponse",
     "BaseApp",
     "BaseDetailApp",
     "CountByFilterResult",
+    "DeploymentType",
     "DeveloperOrganization",
     "GithubRepository",
     "Link",

@@ -11,8 +11,9 @@ from .entity_id_without_agent import EntityIdWithoutAgent
 
 class FunctionVersionBinding(UniversalBaseModel):
     """
-    Binds a capability to one version of a Function. Both IDs carry the Function's app, which
-    must be the capability's own app.
+    Binds a capability to one version of a Function. Both IDs carry the Function's app. That app
+    is the capability's own app or an app installed on the capability's agent. The capability runs
+    as the Function's app, with that app's installation settings and permissions.
     """
 
     function_id: typing_extensions.Annotated[EntityIdWithoutAgent, FieldMetadata(alias="functionId")] = pydantic.Field()

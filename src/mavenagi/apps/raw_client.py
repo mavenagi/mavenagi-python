@@ -17,10 +17,11 @@ from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..core.serialization import convert_and_respect_annotation_metadata
+from ..developers_commons.types.app import App
 from ..developers_commons.types.app_capability import AppCapability
 from ..developers_commons.types.app_category import AppCategory
+from ..developers_commons.types.app_response import AppResponse
 from ..developers_commons.types.link import Link
-from .types.app_response import AppResponse
 from .types.apps_search_response import AppsSearchResponse
 
 # this is used as the default value for optional parameters
@@ -60,9 +61,9 @@ class RawAppsClient:
         runs as Functions, which you add with the Functions API. Making the app public, sharing it with
         other organizations, and setting its logo can't be done through this API.
 
-        It can't change an app with a hosted deployment, made in App Studio, or an agent's own app (409),
-        and it can't change the permissions of an app other organizations can install, because the change
-        would reach them with no consent (409).
+        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
+        the permissions of an app other organizations can install, because the change would reach them
+        with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -210,6 +211,100 @@ class RawAppsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def get(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> HttpResponse[App]:
+        """
+        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
+        your organization doesn't own, or that doesn't exist, is a 403.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[App]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/apps/{jsonable_encoder(app_id)}",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    App,
+                    parse_obj_as(
+                        type_=App,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     def patch(
         self,
         app_id: str,
@@ -231,9 +326,9 @@ class RawAppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio, or
-        an agent's own app (409), and it can't change the permissions of an app other organizations can
-        install, because the change would reach them with no consent (409).
+        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
+        (409), and it can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -384,7 +479,7 @@ class RawAppsClient:
     ) -> HttpResponse[AppsSearchResponse]:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
-        agents each is installed on. Leaves out each agent's own app.
+        agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -614,9 +709,9 @@ class AsyncRawAppsClient:
         runs as Functions, which you add with the Functions API. Making the app public, sharing it with
         other organizations, and setting its logo can't be done through this API.
 
-        It can't change an app with a hosted deployment, made in App Studio, or an agent's own app (409),
-        and it can't change the permissions of an app other organizations can install, because the change
-        would reach them with no consent (409).
+        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
+        the permissions of an app other organizations can install, because the change would reach them
+        with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -764,6 +859,102 @@ class AsyncRawAppsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    async def get(
+        self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[App]:
+        """
+        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
+        your organization doesn't own, or that doesn't exist, is a 403.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[App]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/apps/{jsonable_encoder(app_id)}",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    App,
+                    parse_obj_as(
+                        type_=App,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     async def patch(
         self,
         app_id: str,
@@ -785,9 +976,9 @@ class AsyncRawAppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio, or
-        an agent's own app (409), and it can't change the permissions of an app other organizations can
-        install, because the change would reach them with no consent (409).
+        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
+        (409), and it can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -938,7 +1129,7 @@ class AsyncRawAppsClient:
     ) -> AsyncHttpResponse[AppsSearchResponse]:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
-        agents each is installed on. Leaves out each agent's own app.
+        agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
 
         <Note>**Required permission:** `read:apps`</Note>
 

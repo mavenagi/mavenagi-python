@@ -29,6 +29,7 @@ from .types.capability_response import CapabilityResponse
 from .types.capability_simulation_input import CapabilitySimulationInput
 from .types.capability_simulation_result import CapabilitySimulationResult
 from .types.capability_sort_field import CapabilitySortField
+from .types.capability_upgrade_check import CapabilityUpgradeCheck
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -180,14 +181,21 @@ class RawCapabilitiesClient:
         variant_reference_id: typing.Optional[str] = None,
         variant_app_id: typing.Optional[str] = None,
         status: typing.Optional[CapabilityStatus] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[CapabilityResponse]:
         """
-        Set whether the agent uses a capability, whatever kind it is. This is the publish and
-        unpublish operation, and it works the same way for every capability type.
+        Change the fields every capability has, whatever kind it is: whether the agent uses it,
+        its name and its description. Setting `status` is the publish and unpublish operation.
+        Only the fields present in the request body are changed.
 
-        Everything else about a capability -- its name, its description, and any settings
-        particular to its kind -- is changed through that capability's own API.
+        An intelligent field's name cannot be changed after creation, so `name` is rejected for
+        one. An action, trigger or conversation kickoff takes a `name` or `description` only when
+        it has a `functionBinding`; for one without, the request fails with a 400. The app that
+        registered such a capability sets its name and description, and registers them again
+        when it is installed or updated. Settings particular to a kind are changed through that
+        capability's own API.
 
         <Note>**Required permission:** `edit:agents`</Note>
 
@@ -216,6 +224,13 @@ class RawCapabilitiesClient:
             Whether the agent uses this capability. Use ACTIVE to start and INACTIVE to stop;
             deleting is done through the delete endpoint, so DELETED is rejected here.
 
+        name : typing.Optional[str]
+            The capability's display name. Must not be blank.
+
+        description : typing.Optional[str]
+            What the capability does. Must not be blank. An intelligent field's description
+            is at most 1024 characters.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -233,6 +248,8 @@ class RawCapabilitiesClient:
             },
             json={
                 "status": status,
+                "name": name,
+                "description": description,
             },
             headers={
                 "content-type": "application/merge-patch+json",
@@ -496,6 +513,124 @@ class RawCapabilitiesClient:
                     CapabilitySimulationResult,
                     parse_obj_as(
                         type_=CapabilitySimulationResult,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def check_for_upgrade(
+        self,
+        capability_type: CapabilityType,
+        reference_id: str,
+        *,
+        app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[CapabilityUpgradeCheck]:
+        """
+        Compare the Function version a capability is bound to with its Function's published
+        version, and list how the published version's parameters differ from the bound one's.
+
+        An upgrade is available when the capability is bound, its Function has not been deleted,
+        and the Function's published version was created after the bound one. Adopt it by patching
+        the capability's `functionBinding` through its own API, with an Action's
+        `userFormParameters` in the same request when the parameters change.
+
+        Only Actions, Triggers and Conversation Kickoffs can be bound to a Function, so any other
+        type is rejected with a 400.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        capability_type : CapabilityType
+            Which kind of capability to check.
+
+        reference_id : str
+            The capability's reference ID, unique within its type and app.
+
+        app_id : typing.Optional[str]
+            The app that owns the capability. Defaults to the calling app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[CapabilityUpgradeCheck]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/capabilities/{jsonable_encoder(capability_type)}/{jsonable_encoder(reference_id)}/check-for-upgrade",
+            method="GET",
+            params={
+                "appId": app_id,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    CapabilityUpgradeCheck,
+                    parse_obj_as(
+                        type_=CapabilityUpgradeCheck,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -1052,14 +1187,21 @@ class AsyncRawCapabilitiesClient:
         variant_reference_id: typing.Optional[str] = None,
         variant_app_id: typing.Optional[str] = None,
         status: typing.Optional[CapabilityStatus] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[CapabilityResponse]:
         """
-        Set whether the agent uses a capability, whatever kind it is. This is the publish and
-        unpublish operation, and it works the same way for every capability type.
+        Change the fields every capability has, whatever kind it is: whether the agent uses it,
+        its name and its description. Setting `status` is the publish and unpublish operation.
+        Only the fields present in the request body are changed.
 
-        Everything else about a capability -- its name, its description, and any settings
-        particular to its kind -- is changed through that capability's own API.
+        An intelligent field's name cannot be changed after creation, so `name` is rejected for
+        one. An action, trigger or conversation kickoff takes a `name` or `description` only when
+        it has a `functionBinding`; for one without, the request fails with a 400. The app that
+        registered such a capability sets its name and description, and registers them again
+        when it is installed or updated. Settings particular to a kind are changed through that
+        capability's own API.
 
         <Note>**Required permission:** `edit:agents`</Note>
 
@@ -1088,6 +1230,13 @@ class AsyncRawCapabilitiesClient:
             Whether the agent uses this capability. Use ACTIVE to start and INACTIVE to stop;
             deleting is done through the delete endpoint, so DELETED is rejected here.
 
+        name : typing.Optional[str]
+            The capability's display name. Must not be blank.
+
+        description : typing.Optional[str]
+            What the capability does. Must not be blank. An intelligent field's description
+            is at most 1024 characters.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1105,6 +1254,8 @@ class AsyncRawCapabilitiesClient:
             },
             json={
                 "status": status,
+                "name": name,
+                "description": description,
             },
             headers={
                 "content-type": "application/merge-patch+json",
@@ -1368,6 +1519,124 @@ class AsyncRawCapabilitiesClient:
                     CapabilitySimulationResult,
                     parse_obj_as(
                         type_=CapabilitySimulationResult,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def check_for_upgrade(
+        self,
+        capability_type: CapabilityType,
+        reference_id: str,
+        *,
+        app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[CapabilityUpgradeCheck]:
+        """
+        Compare the Function version a capability is bound to with its Function's published
+        version, and list how the published version's parameters differ from the bound one's.
+
+        An upgrade is available when the capability is bound, its Function has not been deleted,
+        and the Function's published version was created after the bound one. Adopt it by patching
+        the capability's `functionBinding` through its own API, with an Action's
+        `userFormParameters` in the same request when the parameters change.
+
+        Only Actions, Triggers and Conversation Kickoffs can be bound to a Function, so any other
+        type is rejected with a 400.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        capability_type : CapabilityType
+            Which kind of capability to check.
+
+        reference_id : str
+            The capability's reference ID, unique within its type and app.
+
+        app_id : typing.Optional[str]
+            The app that owns the capability. Defaults to the calling app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[CapabilityUpgradeCheck]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/capabilities/{jsonable_encoder(capability_type)}/{jsonable_encoder(reference_id)}/check-for-upgrade",
+            method="GET",
+            params={
+                "appId": app_id,
+            },
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    CapabilityUpgradeCheck,
+                    parse_obj_as(
+                        type_=CapabilityUpgradeCheck,  # type: ignore
                         object_=_response.json(),
                     ),
                 )

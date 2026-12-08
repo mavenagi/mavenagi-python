@@ -10,6 +10,7 @@ from .agent_migrations import AgentMigrations
 from .agent_migrations_patch import AgentMigrationsPatch
 from .agent_prompting import AgentPrompting
 from .agent_setting_name import AgentSettingName
+from .agent_status import AgentStatus
 from .agents_search_request import AgentsSearchRequest
 from .agents_search_response import AgentsSearchResponse
 from .create_agent_request import CreateAgentRequest
@@ -25,6 +26,7 @@ __all__ = [
     "AgentMigrationsPatch",
     "AgentPrompting",
     "AgentSettingName",
+    "AgentStatus",
     "AgentsSearchRequest",
     "AgentsSearchResponse",
     "CreateAgentRequest",

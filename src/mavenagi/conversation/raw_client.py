@@ -15,6 +15,7 @@ from ..commons.errors.server_error import ServerError
 from ..commons.errors.too_many_requests_error import TooManyRequestsError
 from ..commons.types.ask_type import AskType
 from ..commons.types.attachment_request import AttachmentRequest
+from ..commons.types.bot_message import BotMessage
 from ..commons.types.conversation_audience import ConversationAudience
 from ..commons.types.conversation_response import ConversationResponse
 from ..commons.types.entity_id import EntityId
@@ -81,7 +82,7 @@ class RawConversationClient:
 
         After initialization,
         - metadata can be changed using the `updateConversationMetadata` API.
-        - messages can be added to the conversation with the `appendNewMessages` or `ask` APIs.
+        - messages can be added to the conversation with the `appendNewMessages`, `askSync` or `ask` APIs.
 
         <Note>**Required permission:** `ask:agent`</Note>
 
@@ -126,7 +127,7 @@ class RawConversationClient:
         audience : typing.Optional[ConversationAudience]
             Who the conversation is for. Omit this field or send `allUsers` for a conversation that any of
             the agent's users may take part in. Send `users` to restrict the conversation to the listed users.
-            A `USER` message from any other user, sent through `ask`, `askStream`, `appendNewMessages` or
+            A `USER` message from any other user, sent through `ask`, `askSync`, `askStream`, `appendNewMessages` or
             this request's `messages` when this request creates the conversation, is rejected with a 400.
             Initializing an existing conversation saves none of its `messages`.
 
@@ -730,8 +731,8 @@ class RawConversationClient:
         self,
         conversation_id: str,
         *,
-        user_id: EntityIdBase,
         conversation_message_id: EntityIdBase,
+        user_id: typing.Optional[EntityIdBase] = OMIT,
         text_format: typing.Optional[TextFormat] = OMIT,
         type: typing.Optional[AskType] = OMIT,
         text: typing.Optional[str] = OMIT,
@@ -742,6 +743,9 @@ class RawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ConversationResponse]:
         """
+        Deprecated: use `askSync`, which takes the same request and returns only the agent's reply instead of the
+        whole conversation.
+
         Get an answer from Maven for a given user question. If the user question or its answer already exists,
         they will be reused and will not be updated. Messages do not allow modification once generated.
 
@@ -771,12 +775,16 @@ class RawConversationClient:
         conversation_id : str
             The ID of a new or existing conversation to use as context for the question
 
-        user_id : EntityIdBase
+        conversation_message_id : EntityIdBase
+            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+
+        user_id : typing.Optional[EntityIdBase]
             Externally supplied ID to uniquely identify the user that created this message. On a conversation
             with a `users` audience, a `USER_MESSAGE` ask from a user outside it is rejected with a 400.
 
-        conversation_message_id : EntityIdBase
-            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+            Required unless a person signed in through Maven for the token; otherwise, a missing `userId` is
+            a 400. With a token that a person signed in for, you can omit it, and the ask is then from that
+            person. In a simulation conversation, name a simulation user.
 
         text_format : typing.Optional[TextFormat]
             What form the answer takes. Omit it for prose, or send `jsonSchema` to additionally get a
@@ -938,13 +946,228 @@ class RawConversationClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def ask_sync(
+        self,
+        conversation_id: str,
+        *,
+        conversation_message_id: EntityIdBase,
+        user_id: typing.Optional[EntityIdBase] = OMIT,
+        text_format: typing.Optional[TextFormat] = OMIT,
+        type: typing.Optional[AskType] = OMIT,
+        text: typing.Optional[str] = OMIT,
+        attachments: typing.Optional[typing.Sequence[AttachmentRequest]] = OMIT,
+        transient_data: typing.Optional[typing.Dict[str, str]] = OMIT,
+        timezone: typing.Optional[str] = OMIT,
+        app_metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[BotMessage]:
+        """
+        Get an answer from Maven for a given user question, and return only the agent's reply to it. It takes the same
+        request as `ask`, which returns the whole conversation. If the user question or its answer already
+        exists, they will be reused and will not be updated.
+
+        If no conversation with this ID exists for the calling app, `askSync` creates one, and it is live, not a
+        simulation: its actions run against real systems. To test without acting on real systems, call `initialize`
+        first with a `simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses only the calling
+        app. An ID from another app's conversation starts a new conversation under the calling app.
+
+        The reply has no `logic`. To read the `logic`, the `summary` or the `analysis`, call `get`.
+
+        A closed conversation (`open` set to false) takes no new questions and returns a 400. A conversation with
+        `llmEnabled` set to false records the question and returns a 400, since the agent writes no reply.
+
+        Concurrency Behavior:
+        - If another API call is made for the same user question while a response is mid-stream, partial answers may be returned.
+        - The second caller will receive a truncated or partial response depending on where the first stream is in its processing. The first caller's stream will remain unaffected and continue delivering the full response.
+
+        Known Limitation:
+        - The API does not currently expose metadata indicating whether a response or message is incomplete. This will be addressed in a future update.
+
+        <Note>**Required permission:** `ask:agent`</Note>
+
+        Parameters
+        ----------
+        conversation_id : str
+            The ID of a new or existing conversation to use as context for the question
+
+        conversation_message_id : EntityIdBase
+            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+
+        user_id : typing.Optional[EntityIdBase]
+            Externally supplied ID to uniquely identify the user that created this message. On a conversation
+            with a `users` audience, a `USER_MESSAGE` ask from a user outside it is rejected with a 400.
+
+            Required unless a person signed in through Maven for the token; otherwise, a missing `userId` is
+            a 400. With a token that a person signed in for, you can omit it, and the ask is then from that
+            person. In a simulation conversation, name a simulation user.
+
+        text_format : typing.Optional[TextFormat]
+            What form the answer takes. Omit it for prose, or send `jsonSchema` to additionally get a
+            `BotObjectResponse` matching a schema you supply.
+
+            Set per ask and independent of `type`, so one conversation can mix prose and structured
+            rounds. Only the answer's form changes: knowledge, actions, charters and segments apply
+            the same way either way.
+
+            A structured answer accompanies the prose one rather than replacing it — the same round
+            produces both, so the conversation stays readable. On `ask_stream` the prose still streams
+            on `text` events as it always has, and the object arrives whole on a single `object` event
+            near the end.
+
+            Every answering round carries an object, including one where the agent asks a clarifying
+            question rather than answering. Shape the schema so it can say "not enough information"
+            — a populated object is not on its own evidence of a confident answer.
+
+            Two exceptions. A round that asks the user to *act* produces an action form from the
+            action rather than from an answer, so it carries no object; the round that answers after
+            the form is submitted does carry one. Leave the `FORMS` capability off if you need an
+            object on every round.
+
+            A round answered verbatim by a `STRICT_RETURN` charter also carries no object. That
+            charter's manual is returned exactly as written without consulting the agent, so there is
+            nothing to shape into the requested schema — the round returns the manual as `text` alone.
+
+        type : typing.Optional[AskType]
+            What prompts this assistant response. Omit (or send USER_MESSAGE) for a normal user
+            question — this is the backwards-compatible default. Use WELCOME for an agent-authored
+            opener, or PROACTIVE for a message the user did not prompt.
+
+        text : typing.Optional[str]
+            For USER_MESSAGE (the default) this is the user's message, in the user's own words, and
+            is required. For WELCOME and PROACTIVE it is optional and, when provided, steers the
+            agent's response (a directive to the agent, not the user's own words). (Changed from
+            required to optional to support the non-user ask types — existing USER_MESSAGE callers
+            are unaffected.)
+
+        attachments : typing.Optional[typing.Sequence[AttachmentRequest]]
+            The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+            Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+            The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
+
+        transient_data : typing.Optional[typing.Dict[str, str]]
+            Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken by this ask request. For example, one may put in user tokens as transient data.
+
+        timezone : typing.Optional[str]
+            IANA timezone identifier (e.g. "America/New_York", "Europe/London") to be used for time-based operations in the conversation.
+
+        app_metadata : typing.Optional[typing.Dict[str, str]]
+            Key-value metadata to persist on the user message created by this request. Unlike
+            `transientData` (which is never persisted) this is stored and returned when the message
+            is read back via the API or dashboard, and unlike user data it is not sent to the LLM.
+            Applied only when the message is first created — if `conversationMessageId` already
+            exists the message is reused and its metadata is not updated. Keys and values are strings
+            with a maximum length of 500 characters each.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[BotMessage]
+            The agent's reply to this question. Earlier messages in the conversation are not repeated.
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/conversations/{jsonable_encoder(conversation_id)}/ask_sync",
+            method="POST",
+            json={
+                "userId": convert_and_respect_annotation_metadata(
+                    object_=user_id, annotation=EntityIdBase, direction="write"
+                ),
+                "textFormat": convert_and_respect_annotation_metadata(
+                    object_=text_format, annotation=TextFormat, direction="write"
+                ),
+                "conversationMessageId": convert_and_respect_annotation_metadata(
+                    object_=conversation_message_id, annotation=EntityIdBase, direction="write"
+                ),
+                "type": type,
+                "text": text,
+                "attachments": convert_and_respect_annotation_metadata(
+                    object_=attachments, annotation=typing.Sequence[AttachmentRequest], direction="write"
+                ),
+                "transientData": transient_data,
+                "timezone": timezone,
+                "appMetadata": app_metadata,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    BotMessage,
+                    parse_obj_as(
+                        type_=BotMessage,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     @contextlib.contextmanager
     def ask_stream(
         self,
         conversation_id: str,
         *,
-        user_id: EntityIdBase,
         conversation_message_id: EntityIdBase,
+        user_id: typing.Optional[EntityIdBase] = OMIT,
         text_format: typing.Optional[TextFormat] = OMIT,
         type: typing.Optional[AskType] = OMIT,
         text: typing.Optional[str] = OMIT,
@@ -984,12 +1207,16 @@ class RawConversationClient:
         conversation_id : str
             The ID of a new or existing conversation to use as context for the question
 
-        user_id : EntityIdBase
+        conversation_message_id : EntityIdBase
+            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+
+        user_id : typing.Optional[EntityIdBase]
             Externally supplied ID to uniquely identify the user that created this message. On a conversation
             with a `users` audience, a `USER_MESSAGE` ask from a user outside it is rejected with a 400.
 
-        conversation_message_id : EntityIdBase
-            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+            Required unless a person signed in through Maven for the token; otherwise, a missing `userId` is
+            a 400. With a token that a person signed in for, you can omit it, and the ask is then from that
+            person. In a simulation conversation, name a simulation user.
 
         text_format : typing.Optional[TextFormat]
             What form the answer takes. Omit it for prose, or send `jsonSchema` to additionally get a
@@ -1283,6 +1510,8 @@ class RawConversationClient:
         `TEXT_INSERTED` for inserts.
 
         Update feedback or create it if it doesn't exist.
+
+        Once the conversation has been deleted, the request can be refused with `409 Conflict`.
 
         Parameters
         ----------
@@ -1780,7 +2009,7 @@ class RawConversationClient:
         - Without `sort`, `search` returns the oldest conversations first. `searchCursor` returns the
           newest first unless `sortDesc` is `false`.
         - Without a `filter`, `search` returns conversations of every `billable` value.
-          `searchCursor` leaves out `INELIGIBLE` ones unless `filter.billable` includes it.
+          `searchCursor` leaves out `INELIGIBLE` ones unless `filter.billable` includes it; a `resolutionStatus` filter replaces that default.
 
         <Note>**Required permission:** `read:conversations`</Note>
 
@@ -2180,7 +2409,7 @@ class RawConversationClient:
 
         Shown in Agent Designer as "Import questions".
 
-        <Note>**Required permission:** `ask:agent`. Importing simulations also needs `read:agents` and `edit:agents`.</Note>
+        <Note>**Required permission:** `create:simulations`. Importing simulations also needs `ask:agent`, `read:agents` and `edit:agents`.</Note>
 
         Parameters
         ----------
@@ -2426,7 +2655,7 @@ class AsyncRawConversationClient:
 
         After initialization,
         - metadata can be changed using the `updateConversationMetadata` API.
-        - messages can be added to the conversation with the `appendNewMessages` or `ask` APIs.
+        - messages can be added to the conversation with the `appendNewMessages`, `askSync` or `ask` APIs.
 
         <Note>**Required permission:** `ask:agent`</Note>
 
@@ -2471,7 +2700,7 @@ class AsyncRawConversationClient:
         audience : typing.Optional[ConversationAudience]
             Who the conversation is for. Omit this field or send `allUsers` for a conversation that any of
             the agent's users may take part in. Send `users` to restrict the conversation to the listed users.
-            A `USER` message from any other user, sent through `ask`, `askStream`, `appendNewMessages` or
+            A `USER` message from any other user, sent through `ask`, `askSync`, `askStream`, `appendNewMessages` or
             this request's `messages` when this request creates the conversation, is rejected with a 400.
             Initializing an existing conversation saves none of its `messages`.
 
@@ -3075,8 +3304,8 @@ class AsyncRawConversationClient:
         self,
         conversation_id: str,
         *,
-        user_id: EntityIdBase,
         conversation_message_id: EntityIdBase,
+        user_id: typing.Optional[EntityIdBase] = OMIT,
         text_format: typing.Optional[TextFormat] = OMIT,
         type: typing.Optional[AskType] = OMIT,
         text: typing.Optional[str] = OMIT,
@@ -3087,6 +3316,9 @@ class AsyncRawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ConversationResponse]:
         """
+        Deprecated: use `askSync`, which takes the same request and returns only the agent's reply instead of the
+        whole conversation.
+
         Get an answer from Maven for a given user question. If the user question or its answer already exists,
         they will be reused and will not be updated. Messages do not allow modification once generated.
 
@@ -3116,12 +3348,16 @@ class AsyncRawConversationClient:
         conversation_id : str
             The ID of a new or existing conversation to use as context for the question
 
-        user_id : EntityIdBase
+        conversation_message_id : EntityIdBase
+            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+
+        user_id : typing.Optional[EntityIdBase]
             Externally supplied ID to uniquely identify the user that created this message. On a conversation
             with a `users` audience, a `USER_MESSAGE` ask from a user outside it is rejected with a 400.
 
-        conversation_message_id : EntityIdBase
-            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+            Required unless a person signed in through Maven for the token; otherwise, a missing `userId` is
+            a 400. With a token that a person signed in for, you can omit it, and the ask is then from that
+            person. In a simulation conversation, name a simulation user.
 
         text_format : typing.Optional[TextFormat]
             What form the answer takes. Omit it for prose, or send `jsonSchema` to additionally get a
@@ -3283,13 +3519,228 @@ class AsyncRawConversationClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    async def ask_sync(
+        self,
+        conversation_id: str,
+        *,
+        conversation_message_id: EntityIdBase,
+        user_id: typing.Optional[EntityIdBase] = OMIT,
+        text_format: typing.Optional[TextFormat] = OMIT,
+        type: typing.Optional[AskType] = OMIT,
+        text: typing.Optional[str] = OMIT,
+        attachments: typing.Optional[typing.Sequence[AttachmentRequest]] = OMIT,
+        transient_data: typing.Optional[typing.Dict[str, str]] = OMIT,
+        timezone: typing.Optional[str] = OMIT,
+        app_metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[BotMessage]:
+        """
+        Get an answer from Maven for a given user question, and return only the agent's reply to it. It takes the same
+        request as `ask`, which returns the whole conversation. If the user question or its answer already
+        exists, they will be reused and will not be updated.
+
+        If no conversation with this ID exists for the calling app, `askSync` creates one, and it is live, not a
+        simulation: its actions run against real systems. To test without acting on real systems, call `initialize`
+        first with a `simulationContext` whose `defaultActionBehavior` is a `fixedResponse`. The lookup uses only the calling
+        app. An ID from another app's conversation starts a new conversation under the calling app.
+
+        The reply has no `logic`. To read the `logic`, the `summary` or the `analysis`, call `get`.
+
+        A closed conversation (`open` set to false) takes no new questions and returns a 400. A conversation with
+        `llmEnabled` set to false records the question and returns a 400, since the agent writes no reply.
+
+        Concurrency Behavior:
+        - If another API call is made for the same user question while a response is mid-stream, partial answers may be returned.
+        - The second caller will receive a truncated or partial response depending on where the first stream is in its processing. The first caller's stream will remain unaffected and continue delivering the full response.
+
+        Known Limitation:
+        - The API does not currently expose metadata indicating whether a response or message is incomplete. This will be addressed in a future update.
+
+        <Note>**Required permission:** `ask:agent`</Note>
+
+        Parameters
+        ----------
+        conversation_id : str
+            The ID of a new or existing conversation to use as context for the question
+
+        conversation_message_id : EntityIdBase
+            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+
+        user_id : typing.Optional[EntityIdBase]
+            Externally supplied ID to uniquely identify the user that created this message. On a conversation
+            with a `users` audience, a `USER_MESSAGE` ask from a user outside it is rejected with a 400.
+
+            Required unless a person signed in through Maven for the token; otherwise, a missing `userId` is
+            a 400. With a token that a person signed in for, you can omit it, and the ask is then from that
+            person. In a simulation conversation, name a simulation user.
+
+        text_format : typing.Optional[TextFormat]
+            What form the answer takes. Omit it for prose, or send `jsonSchema` to additionally get a
+            `BotObjectResponse` matching a schema you supply.
+
+            Set per ask and independent of `type`, so one conversation can mix prose and structured
+            rounds. Only the answer's form changes: knowledge, actions, charters and segments apply
+            the same way either way.
+
+            A structured answer accompanies the prose one rather than replacing it — the same round
+            produces both, so the conversation stays readable. On `ask_stream` the prose still streams
+            on `text` events as it always has, and the object arrives whole on a single `object` event
+            near the end.
+
+            Every answering round carries an object, including one where the agent asks a clarifying
+            question rather than answering. Shape the schema so it can say "not enough information"
+            — a populated object is not on its own evidence of a confident answer.
+
+            Two exceptions. A round that asks the user to *act* produces an action form from the
+            action rather than from an answer, so it carries no object; the round that answers after
+            the form is submitted does carry one. Leave the `FORMS` capability off if you need an
+            object on every round.
+
+            A round answered verbatim by a `STRICT_RETURN` charter also carries no object. That
+            charter's manual is returned exactly as written without consulting the agent, so there is
+            nothing to shape into the requested schema — the round returns the manual as `text` alone.
+
+        type : typing.Optional[AskType]
+            What prompts this assistant response. Omit (or send USER_MESSAGE) for a normal user
+            question — this is the backwards-compatible default. Use WELCOME for an agent-authored
+            opener, or PROACTIVE for a message the user did not prompt.
+
+        text : typing.Optional[str]
+            For USER_MESSAGE (the default) this is the user's message, in the user's own words, and
+            is required. For WELCOME and PROACTIVE it is optional and, when provided, steers the
+            agent's response (a directive to the agent, not the user's own words). (Changed from
+            required to optional to support the non-user ask types — existing USER_MESSAGE callers
+            are unaffected.)
+
+        attachments : typing.Optional[typing.Sequence[AttachmentRequest]]
+            The attachments to the message. Image and PDF attachments within the LLM's size limit are sent to the LLM as additional data.
+            Other attachments can be stored and downloaded from the API but are not sent to the LLM.
+            The bot message, as returned by `ask` or a conversation read, lists each attachment the LLM did not see in its `warnings`.
+
+        transient_data : typing.Optional[typing.Dict[str, str]]
+            Transient data which the Maven platform will not persist. This data will only be forwarded to actions taken by this ask request. For example, one may put in user tokens as transient data.
+
+        timezone : typing.Optional[str]
+            IANA timezone identifier (e.g. "America/New_York", "Europe/London") to be used for time-based operations in the conversation.
+
+        app_metadata : typing.Optional[typing.Dict[str, str]]
+            Key-value metadata to persist on the user message created by this request. Unlike
+            `transientData` (which is never persisted) this is stored and returned when the message
+            is read back via the API or dashboard, and unlike user data it is not sent to the LLM.
+            Applied only when the message is first created — if `conversationMessageId` already
+            exists the message is reused and its metadata is not updated. Keys and values are strings
+            with a maximum length of 500 characters each.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[BotMessage]
+            The agent's reply to this question. Earlier messages in the conversation are not repeated.
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/conversations/{jsonable_encoder(conversation_id)}/ask_sync",
+            method="POST",
+            json={
+                "userId": convert_and_respect_annotation_metadata(
+                    object_=user_id, annotation=EntityIdBase, direction="write"
+                ),
+                "textFormat": convert_and_respect_annotation_metadata(
+                    object_=text_format, annotation=TextFormat, direction="write"
+                ),
+                "conversationMessageId": convert_and_respect_annotation_metadata(
+                    object_=conversation_message_id, annotation=EntityIdBase, direction="write"
+                ),
+                "type": type,
+                "text": text,
+                "attachments": convert_and_respect_annotation_metadata(
+                    object_=attachments, annotation=typing.Sequence[AttachmentRequest], direction="write"
+                ),
+                "transientData": transient_data,
+                "timezone": timezone,
+                "appMetadata": app_metadata,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    BotMessage,
+                    parse_obj_as(
+                        type_=BotMessage,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     @contextlib.asynccontextmanager
     async def ask_stream(
         self,
         conversation_id: str,
         *,
-        user_id: EntityIdBase,
         conversation_message_id: EntityIdBase,
+        user_id: typing.Optional[EntityIdBase] = OMIT,
         text_format: typing.Optional[TextFormat] = OMIT,
         type: typing.Optional[AskType] = OMIT,
         text: typing.Optional[str] = OMIT,
@@ -3329,12 +3780,16 @@ class AsyncRawConversationClient:
         conversation_id : str
             The ID of a new or existing conversation to use as context for the question
 
-        user_id : EntityIdBase
+        conversation_message_id : EntityIdBase
+            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+
+        user_id : typing.Optional[EntityIdBase]
             Externally supplied ID to uniquely identify the user that created this message. On a conversation
             with a `users` audience, a `USER_MESSAGE` ask from a user outside it is rejected with a 400.
 
-        conversation_message_id : EntityIdBase
-            Externally supplied ID to uniquely identify this message within the conversation. If a message with this ID already exists it will be reused and will not be updated.
+            Required unless a person signed in through Maven for the token; otherwise, a missing `userId` is
+            a 400. With a token that a person signed in for, you can omit it, and the ask is then from that
+            person. In a simulation conversation, name a simulation user.
 
         text_format : typing.Optional[TextFormat]
             What form the answer takes. Omit it for prose, or send `jsonSchema` to additionally get a
@@ -3628,6 +4083,8 @@ class AsyncRawConversationClient:
         `TEXT_INSERTED` for inserts.
 
         Update feedback or create it if it doesn't exist.
+
+        Once the conversation has been deleted, the request can be refused with `409 Conflict`.
 
         Parameters
         ----------
@@ -4125,7 +4582,7 @@ class AsyncRawConversationClient:
         - Without `sort`, `search` returns the oldest conversations first. `searchCursor` returns the
           newest first unless `sortDesc` is `false`.
         - Without a `filter`, `search` returns conversations of every `billable` value.
-          `searchCursor` leaves out `INELIGIBLE` ones unless `filter.billable` includes it.
+          `searchCursor` leaves out `INELIGIBLE` ones unless `filter.billable` includes it; a `resolutionStatus` filter replaces that default.
 
         <Note>**Required permission:** `read:conversations`</Note>
 
@@ -4526,7 +4983,7 @@ class AsyncRawConversationClient:
 
         Shown in Agent Designer as "Import questions".
 
-        <Note>**Required permission:** `ask:agent`. Importing simulations also needs `read:agents` and `edit:agents`.</Note>
+        <Note>**Required permission:** `create:simulations`. Importing simulations also needs `ask:agent`, `read:agents` and `edit:agents`.</Note>
 
         Parameters
         ----------

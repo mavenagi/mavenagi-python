@@ -65,6 +65,12 @@ class ConversationKickoffsClient:
             The Function version to bind this kickoff to. A bound kickoff runs exactly this
             version. Omitting it keeps the kickoff's existing binding.
 
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -98,6 +104,68 @@ class ConversationKickoffsClient:
             description=description,
             function_binding=function_binding,
             request_options=request_options,
+        )
+        return _response.data
+
+    def patch(
+        self,
+        kickoff_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> ConversationKickoff:
+        """
+        Update a Conversation Kickoff's Function binding: bind it to another version of its
+        Function, such as a newer release or an earlier one, or unbind it.
+
+        The `appId` field can be provided to update a kickoff owned by a different app. All other
+        fields overwrite the existing value only if provided.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        kickoff_reference_id : str
+            The reference ID of the Conversation Kickoff to patch.
+
+        app_id : typing.Optional[str]
+            The App ID of the kickoff to patch. If not provided the ID of the calling app will be used.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        ConversationKickoff
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.conversation_kickoffs.patch(
+            kickoff_reference_id="kickoffReferenceId",
+        )
+        """
+        _response = self._raw_client.patch(
+            kickoff_reference_id, app_id=app_id, function_binding=function_binding, request_options=request_options
         )
         return _response.data
 
@@ -154,6 +222,12 @@ class AsyncConversationKickoffsClient:
             The Function version to bind this kickoff to. A bound kickoff runs exactly this
             version. Omitting it keeps the kickoff's existing binding.
 
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -195,5 +269,75 @@ class AsyncConversationKickoffsClient:
             description=description,
             function_binding=function_binding,
             request_options=request_options,
+        )
+        return _response.data
+
+    async def patch(
+        self,
+        kickoff_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> ConversationKickoff:
+        """
+        Update a Conversation Kickoff's Function binding: bind it to another version of its
+        Function, such as a newer release or an earlier one, or unbind it.
+
+        The `appId` field can be provided to update a kickoff owned by a different app. All other
+        fields overwrite the existing value only if provided.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        kickoff_reference_id : str
+            The reference ID of the Conversation Kickoff to patch.
+
+        app_id : typing.Optional[str]
+            The App ID of the kickoff to patch. If not provided the ID of the calling app will be used.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        ConversationKickoff
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.conversation_kickoffs.patch(
+                kickoff_reference_id="kickoffReferenceId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.patch(
+            kickoff_reference_id, app_id=app_id, function_binding=function_binding, request_options=request_options
         )
         return _response.data

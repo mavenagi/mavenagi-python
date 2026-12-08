@@ -2,6 +2,22 @@
 
 # isort: skip_file
 
-from .types import BaseOrganization, CreateOrganizationRequest, Organization, OrganizationPatchRequest
+from .types import (
+    BaseOrganization,
+    CreateOrganizationRequest,
+    Organization,
+    OrganizationPatchRequest,
+    OrganizationStatus,
+    OrganizationsSearchRequest,
+    OrganizationsSearchResponse,
+)
 
-__all__ = ["BaseOrganization", "CreateOrganizationRequest", "Organization", "OrganizationPatchRequest"]
+__all__ = [
+    "BaseOrganization",
+    "CreateOrganizationRequest",
+    "Organization",
+    "OrganizationPatchRequest",
+    "OrganizationStatus",
+    "OrganizationsSearchRequest",
+    "OrganizationsSearchResponse",
+]

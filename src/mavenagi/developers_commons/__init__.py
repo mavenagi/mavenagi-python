@@ -3,17 +3,20 @@
 # isort: skip_file
 
 from .types import (
+    App,
     AppCapability,
     AppCategory,
     AppDirectoryDetails,
     AppDirectoryListing,
     AppInstalled,
+    AppResponse,
     AppVisibility,
     AppsFilter,
     AppsResponse,
     BaseApp,
     BaseDetailApp,
     CountByFilterResult,
+    DeploymentType,
     DeveloperOrganization,
     GithubRepository,
     Link,
@@ -22,17 +25,20 @@ from .types import (
 )
 
 __all__ = [
+    "App",
     "AppCapability",
     "AppCategory",
     "AppDirectoryDetails",
     "AppDirectoryListing",
     "AppInstalled",
+    "AppResponse",
     "AppVisibility",
     "AppsFilter",
     "AppsResponse",
     "BaseApp",
     "BaseDetailApp",
     "CountByFilterResult",
+    "DeploymentType",
     "DeveloperOrganization",
     "GithubRepository",
     "Link",

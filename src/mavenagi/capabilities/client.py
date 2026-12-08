@@ -18,6 +18,7 @@ from .types.capability_response import CapabilityResponse
 from .types.capability_simulation_input import CapabilitySimulationInput
 from .types.capability_simulation_result import CapabilitySimulationResult
 from .types.capability_sort_field import CapabilitySortField
+from .types.capability_upgrade_check import CapabilityUpgradeCheck
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -126,14 +127,21 @@ class CapabilitiesClient:
         variant_reference_id: typing.Optional[str] = None,
         variant_app_id: typing.Optional[str] = None,
         status: typing.Optional[CapabilityStatus] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CapabilityResponse:
         """
-        Set whether the agent uses a capability, whatever kind it is. This is the publish and
-        unpublish operation, and it works the same way for every capability type.
+        Change the fields every capability has, whatever kind it is: whether the agent uses it,
+        its name and its description. Setting `status` is the publish and unpublish operation.
+        Only the fields present in the request body are changed.
 
-        Everything else about a capability -- its name, its description, and any settings
-        particular to its kind -- is changed through that capability's own API.
+        An intelligent field's name cannot be changed after creation, so `name` is rejected for
+        one. An action, trigger or conversation kickoff takes a `name` or `description` only when
+        it has a `functionBinding`; for one without, the request fails with a 400. The app that
+        registered such a capability sets its name and description, and registers them again
+        when it is installed or updated. Settings particular to a kind are changed through that
+        capability's own API.
 
         <Note>**Required permission:** `edit:agents`</Note>
 
@@ -161,6 +169,13 @@ class CapabilitiesClient:
         status : typing.Optional[CapabilityStatus]
             Whether the agent uses this capability. Use ACTIVE to start and INACTIVE to stop;
             deleting is done through the delete endpoint, so DELETED is rejected here.
+
+        name : typing.Optional[str]
+            The capability's display name. Must not be blank.
+
+        description : typing.Optional[str]
+            What the capability does. Must not be blank. An intelligent field's description
+            is at most 1024 characters.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -192,6 +207,8 @@ class CapabilitiesClient:
             variant_reference_id=variant_reference_id,
             variant_app_id=variant_app_id,
             status=status,
+            name=name,
+            description=description,
             request_options=request_options,
         )
         return _response.data
@@ -337,6 +354,67 @@ class CapabilitiesClient:
         """
         _response = self._raw_client.simulate_capability(
             capability_type, reference_id, request=request, app_id=app_id, request_options=request_options
+        )
+        return _response.data
+
+    def check_for_upgrade(
+        self,
+        capability_type: CapabilityType,
+        reference_id: str,
+        *,
+        app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> CapabilityUpgradeCheck:
+        """
+        Compare the Function version a capability is bound to with its Function's published
+        version, and list how the published version's parameters differ from the bound one's.
+
+        An upgrade is available when the capability is bound, its Function has not been deleted,
+        and the Function's published version was created after the bound one. Adopt it by patching
+        the capability's `functionBinding` through its own API, with an Action's
+        `userFormParameters` in the same request when the parameters change.
+
+        Only Actions, Triggers and Conversation Kickoffs can be bound to a Function, so any other
+        type is rejected with a 400.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        capability_type : CapabilityType
+            Which kind of capability to check.
+
+        reference_id : str
+            The capability's reference ID, unique within its type and app.
+
+        app_id : typing.Optional[str]
+            The app that owns the capability. Defaults to the calling app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        CapabilityUpgradeCheck
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.capabilities.check_for_upgrade(
+            capability_type="ACTION",
+            reference_id="referenceId",
+        )
+        """
+        _response = self._raw_client.check_for_upgrade(
+            capability_type, reference_id, app_id=app_id, request_options=request_options
         )
         return _response.data
 
@@ -682,14 +760,21 @@ class AsyncCapabilitiesClient:
         variant_reference_id: typing.Optional[str] = None,
         variant_app_id: typing.Optional[str] = None,
         status: typing.Optional[CapabilityStatus] = OMIT,
+        name: typing.Optional[str] = OMIT,
+        description: typing.Optional[str] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> CapabilityResponse:
         """
-        Set whether the agent uses a capability, whatever kind it is. This is the publish and
-        unpublish operation, and it works the same way for every capability type.
+        Change the fields every capability has, whatever kind it is: whether the agent uses it,
+        its name and its description. Setting `status` is the publish and unpublish operation.
+        Only the fields present in the request body are changed.
 
-        Everything else about a capability -- its name, its description, and any settings
-        particular to its kind -- is changed through that capability's own API.
+        An intelligent field's name cannot be changed after creation, so `name` is rejected for
+        one. An action, trigger or conversation kickoff takes a `name` or `description` only when
+        it has a `functionBinding`; for one without, the request fails with a 400. The app that
+        registered such a capability sets its name and description, and registers them again
+        when it is installed or updated. Settings particular to a kind are changed through that
+        capability's own API.
 
         <Note>**Required permission:** `edit:agents`</Note>
 
@@ -717,6 +802,13 @@ class AsyncCapabilitiesClient:
         status : typing.Optional[CapabilityStatus]
             Whether the agent uses this capability. Use ACTIVE to start and INACTIVE to stop;
             deleting is done through the delete endpoint, so DELETED is rejected here.
+
+        name : typing.Optional[str]
+            The capability's display name. Must not be blank.
+
+        description : typing.Optional[str]
+            What the capability does. Must not be blank. An intelligent field's description
+            is at most 1024 characters.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -756,6 +848,8 @@ class AsyncCapabilitiesClient:
             variant_reference_id=variant_reference_id,
             variant_app_id=variant_app_id,
             status=status,
+            name=name,
+            description=description,
             request_options=request_options,
         )
         return _response.data
@@ -917,6 +1011,75 @@ class AsyncCapabilitiesClient:
         """
         _response = await self._raw_client.simulate_capability(
             capability_type, reference_id, request=request, app_id=app_id, request_options=request_options
+        )
+        return _response.data
+
+    async def check_for_upgrade(
+        self,
+        capability_type: CapabilityType,
+        reference_id: str,
+        *,
+        app_id: typing.Optional[str] = None,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> CapabilityUpgradeCheck:
+        """
+        Compare the Function version a capability is bound to with its Function's published
+        version, and list how the published version's parameters differ from the bound one's.
+
+        An upgrade is available when the capability is bound, its Function has not been deleted,
+        and the Function's published version was created after the bound one. Adopt it by patching
+        the capability's `functionBinding` through its own API, with an Action's
+        `userFormParameters` in the same request when the parameters change.
+
+        Only Actions, Triggers and Conversation Kickoffs can be bound to a Function, so any other
+        type is rejected with a 400.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        capability_type : CapabilityType
+            Which kind of capability to check.
+
+        reference_id : str
+            The capability's reference ID, unique within its type and app.
+
+        app_id : typing.Optional[str]
+            The app that owns the capability. Defaults to the calling app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        CapabilityUpgradeCheck
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.capabilities.check_for_upgrade(
+                capability_type="ACTION",
+                reference_id="referenceId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.check_for_upgrade(
+            capability_type, reference_id, app_id=app_id, request_options=request_options
         )
         return _response.data
 

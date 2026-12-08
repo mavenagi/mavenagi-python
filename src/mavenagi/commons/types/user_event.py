@@ -13,6 +13,7 @@ from .entity_id import EntityId
 from .event_base_no_id import EventBaseNoId
 from .event_user_info import EventUserInfo
 from .feedback_info import FeedbackInfo
+from .leveled_entity_id import LeveledEntityId
 from .page_info import PageInfo
 from .user_event_name import UserEventName
 
@@ -20,7 +21,16 @@ from .user_event_name import UserEventName
 class UserEvent(EventBaseNoId):
     id: EntityId = pydantic.Field()
     """
-    The unique ID of the event
+    The unique ID of the event. `leveledId` carries the same ID with its level.
+    """
+
+    leveled_id: typing_extensions.Annotated[typing.Optional[LeveledEntityId], FieldMetadata(alias="leveledId")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    The unique ID of the event, with the level it lives at, always `AGENT`: a user event
+    belongs to an agent. Set on every event a search, get, or create returns; event hooks
+    don't carry it yet.
     """
 
     created_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="createdAt")] = (

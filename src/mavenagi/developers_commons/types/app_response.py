@@ -8,7 +8,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
-from ...developers_commons.types.base_detail_app import BaseDetailApp
+from .base_detail_app import BaseDetailApp
 
 
 class AppResponse(BaseDetailApp):
@@ -17,8 +17,8 @@ class AppResponse(BaseDetailApp):
 
     Examples
     --------
-    from mavenagi.apps import AppResponse
     from mavenagi.commons import SettingsSchemaEntry_Text
+    from mavenagi.developers_commons import AppResponse
 
     AppResponse(
         id="order-lookup",
@@ -44,7 +44,8 @@ class AppResponse(BaseDetailApp):
         typing.List[str], FieldMetadata(alias="requestedPermissions")
     ] = pydantic.Field()
     """
-    The Maven API permissions the app's Functions get when they run.
+    The Maven API permissions the app gets: its Functions when they run, and an app with a hosted
+    deployment when it calls the API.
     """
 
     install_count: typing_extensions.Annotated[int, FieldMetadata(alias="installCount")] = pydantic.Field()

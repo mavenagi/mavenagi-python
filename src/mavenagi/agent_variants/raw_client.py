@@ -11,6 +11,7 @@ from ..commons.errors.server_error import ServerError
 from ..commons.errors.too_many_requests_error import TooManyRequestsError
 from ..commons.types.entity_id_base import EntityIdBase
 from ..commons.types.entity_id_without_agent import EntityIdWithoutAgent
+from ..commons.types.entity_type import EntityType
 from ..commons.types.error_message import ErrorMessage
 from ..core.api_error import ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
@@ -32,6 +33,7 @@ from .types.list_traffic_configs_response import ListTrafficConfigsResponse
 from .types.traffic_config_response import TrafficConfigResponse
 from .types.traffic_rule import TrafficRule
 from .types.working_set_diff_response import WorkingSetDiffResponse
+from .types.working_set_edits_response import WorkingSetEditsResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -1003,6 +1005,132 @@ class RawAgentVariantsClient:
                     ListTrafficConfigsResponse,
                     parse_obj_as(
                         type_=ListTrafficConfigsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def list_edits(
+        self,
+        variant_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        entity_type: typing.Optional[EntityType] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[WorkingSetEditsResponse]:
+        """
+        List all working set edits associated with a specific agent variant. Intelligent field and charter edits are paged in `data`; the versioned agent settings staged are in `agentSettingEdits`, outside the page.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        variant_reference_id : str
+            The referenceId of the agent variant to retrieve.
+
+        app_id : typing.Optional[str]
+            The App ID of the agent variant to get. If not provided, the ID of the calling app will be used.
+
+        entity_type : typing.Optional[EntityType]
+            List only the staged edits of this entity type, `INTELLIGENT_FIELD` or `CHARTER`; any other type is rejected with a 400. Paging and totals then count only that type, and `agentSettingEdits` is absent. If not provided, edits of every type are listed together.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[WorkingSetEditsResponse]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/agent-variants/{jsonable_encoder(variant_reference_id)}/working-set",
+            method="POST",
+            json={
+                "appId": app_id,
+                "entityType": entity_type,
+                "page": page,
+                "size": size,
+                "sortDesc": sort_desc,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    WorkingSetEditsResponse,
+                    parse_obj_as(
+                        type_=WorkingSetEditsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )
@@ -2879,6 +3007,132 @@ class AsyncRawAgentVariantsClient:
                     ListTrafficConfigsResponse,
                     parse_obj_as(
                         type_=ListTrafficConfigsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def list_edits(
+        self,
+        variant_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        entity_type: typing.Optional[EntityType] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[WorkingSetEditsResponse]:
+        """
+        List all working set edits associated with a specific agent variant. Intelligent field and charter edits are paged in `data`; the versioned agent settings staged are in `agentSettingEdits`, outside the page.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        variant_reference_id : str
+            The referenceId of the agent variant to retrieve.
+
+        app_id : typing.Optional[str]
+            The App ID of the agent variant to get. If not provided, the ID of the calling app will be used.
+
+        entity_type : typing.Optional[EntityType]
+            List only the staged edits of this entity type, `INTELLIGENT_FIELD` or `CHARTER`; any other type is rejected with a 400. Paging and totals then count only that type, and `agentSettingEdits` is absent. If not provided, edits of every type are listed together.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[WorkingSetEditsResponse]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/agent-variants/{jsonable_encoder(variant_reference_id)}/working-set",
+            method="POST",
+            json={
+                "appId": app_id,
+                "entityType": entity_type,
+                "page": page,
+                "size": size,
+                "sortDesc": sort_desc,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    WorkingSetEditsResponse,
+                    parse_obj_as(
+                        type_=WorkingSetEditsResponse,  # type: ignore
                         object_=_response.json(),
                     ),
                 )

@@ -14,6 +14,7 @@ from ...core.serialization import FieldMetadata
 from .agent_environment import AgentEnvironment
 from .agent_migrations import AgentMigrations
 from .agent_prompting import AgentPrompting
+from .agent_status import AgentStatus
 
 
 class Agent(UniversalBaseModel):
@@ -56,6 +57,11 @@ class Agent(UniversalBaseModel):
     environment: AgentEnvironment = pydantic.Field()
     """
     The environment of the agent. Default is `DEMO`.
+    """
+
+    status: AgentStatus = pydantic.Field()
+    """
+    Whether the agent is archived (`INACTIVE`) or in use (`ACTIVE`). Agents start `ACTIVE`; set it through `patch`.
     """
 
     default_timezone: typing_extensions.Annotated[str, FieldMetadata(alias="defaultTimezone")] = pydantic.Field()

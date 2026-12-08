@@ -7,7 +7,7 @@ import typing
 import pydantic
 from ...commons.types.page import Page
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, update_forward_refs
-from .app_response import AppResponse
+from ...developers_commons.types.app_response import AppResponse
 
 
 class AppsSearchResponse(Page):

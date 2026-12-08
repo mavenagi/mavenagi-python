@@ -6,6 +6,7 @@ import pydantic
 import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
+from .organization_status import OrganizationStatus
 
 
 class OrganizationPatchRequest(UniversalBaseModel):
@@ -19,6 +20,11 @@ class OrganizationPatchRequest(UniversalBaseModel):
     )
     """
     The default language for the organization in ISO 639-1 code format.
+    """
+
+    status: typing.Optional[OrganizationStatus] = pydantic.Field(default=None)
+    """
+    Archive the organization with `INACTIVE`, or bring an archived organization back with `ACTIVE`. Archiving fails with a conflict while any of the organization's agents is `ACTIVE`: archive the agents first. See `Organization.status`.
     """
 
     if IS_PYDANTIC_V2:

@@ -42,6 +42,8 @@ from .traffic_fraction import TrafficFraction
 from .traffic_rule import TrafficRule
 from .update_traffic_config_request import UpdateTrafficConfigRequest
 from .working_set_diff_response import WorkingSetDiffResponse
+from .working_set_edits_request import WorkingSetEditsRequest
+from .working_set_edits_response import WorkingSetEditsResponse
 
 __all__ = [
     "AddedCharterDiff",
@@ -88,4 +90,6 @@ __all__ = [
     "TrafficRule",
     "UpdateTrafficConfigRequest",
     "WorkingSetDiffResponse",
+    "WorkingSetEditsRequest",
+    "WorkingSetEditsResponse",
 ]

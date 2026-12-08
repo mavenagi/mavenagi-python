@@ -16,6 +16,7 @@ from .entity_id import EntityId
 from .event_user_info import EventUserInfo
 from .execution_mode import ExecutionMode
 from .feedback_info import FeedbackInfo
+from .leveled_entity_id import LeveledEntityId
 from .page_info import PageInfo
 from .scoped_entity import ScopedEntity
 from .session_info import SessionInfo
@@ -27,6 +28,7 @@ from .user_event_name import UserEventName
 class EventResponse_UserEvent(UniversalBaseModel):
     event_type: typing_extensions.Annotated[typing.Literal["userEvent"], FieldMetadata(alias="eventType")] = "userEvent"
     id: EntityId
+    leveled_id: typing_extensions.Annotated[typing.Optional[LeveledEntityId], FieldMetadata(alias="leveledId")] = None
     created_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="createdAt")] = None
     created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = None
     event_name: typing_extensions.Annotated[UserEventName, FieldMetadata(alias="eventName")]
@@ -59,7 +61,8 @@ class EventResponse_SystemEvent(UniversalBaseModel):
     event_type: typing_extensions.Annotated[typing.Literal["systemEvent"], FieldMetadata(alias="eventType")] = (
         "systemEvent"
     )
-    id: EntityId
+    id: typing.Optional[EntityId] = None
+    leveled_id: typing_extensions.Annotated[typing.Optional[LeveledEntityId], FieldMetadata(alias="leveledId")] = None
     event_name: typing_extensions.Annotated[SystemEventName, FieldMetadata(alias="eventName")]
     timestamp: typing.Optional[dt.datetime] = None
     references: typing.Optional[typing.List[ScopedEntity]] = None

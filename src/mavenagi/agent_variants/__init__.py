@@ -47,6 +47,8 @@ from .types import (
     TrafficRule,
     UpdateTrafficConfigRequest,
     WorkingSetDiffResponse,
+    WorkingSetEditsRequest,
+    WorkingSetEditsResponse,
 )
 
 __all__ = [
@@ -94,4 +96,6 @@ __all__ = [
     "TrafficRule",
     "UpdateTrafficConfigRequest",
     "WorkingSetDiffResponse",
+    "WorkingSetEditsRequest",
+    "WorkingSetEditsResponse",
 ]

@@ -5,6 +5,7 @@ import typing
 from ..agents.types.agent_setting_name import AgentSettingName
 from ..commons.types.entity_id_base import EntityIdBase
 from ..commons.types.entity_id_without_agent import EntityIdWithoutAgent
+from ..commons.types.entity_type import EntityType
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from .raw_client import AsyncRawAgentVariantsClient, RawAgentVariantsClient
@@ -21,6 +22,7 @@ from .types.list_traffic_configs_response import ListTrafficConfigsResponse
 from .types.traffic_config_response import TrafficConfigResponse
 from .types.traffic_rule import TrafficRule
 from .types.working_set_diff_response import WorkingSetDiffResponse
+from .types.working_set_edits_response import WorkingSetEditsResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -553,6 +555,75 @@ class AgentVariantsClient:
         """
         _response = self._raw_client.list_traffic_configs(
             page=page, size=size, sort_desc=sort_desc, request_options=request_options
+        )
+        return _response.data
+
+    def list_edits(
+        self,
+        variant_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        entity_type: typing.Optional[EntityType] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> WorkingSetEditsResponse:
+        """
+        List all working set edits associated with a specific agent variant. Intelligent field and charter edits are paged in `data`; the versioned agent settings staged are in `agentSettingEdits`, outside the page.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        variant_reference_id : str
+            The referenceId of the agent variant to retrieve.
+
+        app_id : typing.Optional[str]
+            The App ID of the agent variant to get. If not provided, the ID of the calling app will be used.
+
+        entity_type : typing.Optional[EntityType]
+            List only the staged edits of this entity type, `INTELLIGENT_FIELD` or `CHARTER`; any other type is rejected with a 400. Paging and totals then count only that type, and `agentSettingEdits` is absent. If not provided, edits of every type are listed together.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        WorkingSetEditsResponse
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.agent_variants.list_edits(
+            variant_reference_id="variantReferenceId",
+        )
+        """
+        _response = self._raw_client.list_edits(
+            variant_reference_id,
+            app_id=app_id,
+            entity_type=entity_type,
+            page=page,
+            size=size,
+            sort_desc=sort_desc,
+            request_options=request_options,
         )
         return _response.data
 
@@ -1604,6 +1675,83 @@ class AsyncAgentVariantsClient:
         """
         _response = await self._raw_client.list_traffic_configs(
             page=page, size=size, sort_desc=sort_desc, request_options=request_options
+        )
+        return _response.data
+
+    async def list_edits(
+        self,
+        variant_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        entity_type: typing.Optional[EntityType] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> WorkingSetEditsResponse:
+        """
+        List all working set edits associated with a specific agent variant. Intelligent field and charter edits are paged in `data`; the versioned agent settings staged are in `agentSettingEdits`, outside the page.
+
+        <Note>**Required permission:** `read:agents`</Note>
+
+        Parameters
+        ----------
+        variant_reference_id : str
+            The referenceId of the agent variant to retrieve.
+
+        app_id : typing.Optional[str]
+            The App ID of the agent variant to get. If not provided, the ID of the calling app will be used.
+
+        entity_type : typing.Optional[EntityType]
+            List only the staged edits of this entity type, `INTELLIGENT_FIELD` or `CHARTER`; any other type is rejected with a 400. Paging and totals then count only that type, and `agentSettingEdits` is absent. If not provided, edits of every type are listed together.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        WorkingSetEditsResponse
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.agent_variants.list_edits(
+                variant_reference_id="variantReferenceId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.list_edits(
+            variant_reference_id,
+            app_id=app_id,
+            entity_type=entity_type,
+            page=page,
+            size=size,
+            sort_desc=sort_desc,
+            request_options=request_options,
         )
         return _response.data
 

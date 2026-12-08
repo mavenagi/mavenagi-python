@@ -14,6 +14,7 @@ from ..commons.types.function_version_binding import FunctionVersionBinding
 from ..core.api_error import ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.http_response import AsyncHttpResponse, HttpResponse
+from ..core.jsonable_encoder import jsonable_encoder
 from ..core.pydantic_utilities import parse_obj_as
 from ..core.request_options import RequestOptions
 from ..core.serialization import convert_and_respect_annotation_metadata
@@ -64,6 +65,12 @@ class RawConversationKickoffsClient:
             The Function version to bind this kickoff to. A bound kickoff runs exactly this
             version. Omitting it keeps the kickoff's existing binding.
 
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -83,6 +90,133 @@ class RawConversationKickoffsClient:
                 "functionBinding": convert_and_respect_annotation_metadata(
                     object_=function_binding, annotation=FunctionVersionBinding, direction="write"
                 ),
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ConversationKickoff,
+                    parse_obj_as(
+                        type_=ConversationKickoff,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def patch(
+        self,
+        kickoff_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[ConversationKickoff]:
+        """
+        Update a Conversation Kickoff's Function binding: bind it to another version of its
+        Function, such as a newer release or an earlier one, or unbind it.
+
+        The `appId` field can be provided to update a kickoff owned by a different app. All other
+        fields overwrite the existing value only if provided.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        kickoff_reference_id : str
+            The reference ID of the Conversation Kickoff to patch.
+
+        app_id : typing.Optional[str]
+            The App ID of the kickoff to patch. If not provided the ID of the calling app will be used.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[ConversationKickoff]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/conversation-kickoffs/{jsonable_encoder(kickoff_reference_id)}",
+            method="PATCH",
+            json={
+                "appId": app_id,
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=typing.Optional[FunctionVersionBinding], direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/merge-patch+json",
             },
             request_options=request_options,
             omit=OMIT,
@@ -199,6 +333,12 @@ class AsyncRawConversationKickoffsClient:
             The Function version to bind this kickoff to. A bound kickoff runs exactly this
             version. Omitting it keeps the kickoff's existing binding.
 
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -218,6 +358,133 @@ class AsyncRawConversationKickoffsClient:
                 "functionBinding": convert_and_respect_annotation_metadata(
                     object_=function_binding, annotation=FunctionVersionBinding, direction="write"
                 ),
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    ConversationKickoff,
+                    parse_obj_as(
+                        type_=ConversationKickoff,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def patch(
+        self,
+        kickoff_reference_id: str,
+        *,
+        app_id: typing.Optional[str] = OMIT,
+        function_binding: typing.Optional[FunctionVersionBinding] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[ConversationKickoff]:
+        """
+        Update a Conversation Kickoff's Function binding: bind it to another version of its
+        Function, such as a newer release or an earlier one, or unbind it.
+
+        The `appId` field can be provided to update a kickoff owned by a different app. All other
+        fields overwrite the existing value only if provided.
+
+        <Note>**Required permission:** `edit:agents`</Note>
+
+        Parameters
+        ----------
+        kickoff_reference_id : str
+            The reference ID of the Conversation Kickoff to patch.
+
+        app_id : typing.Optional[str]
+            The App ID of the kickoff to patch. If not provided the ID of the calling app will be used.
+
+        function_binding : typing.Optional[FunctionVersionBinding]
+            The Function version to bind this kickoff to. A null value unbinds it, so the app's
+            own handler runs it again.
+
+            Bind a Function only to a kickoff that your own app created, for example through Agent
+            Designer or the Maven MCP server. An installed app registers its kickoffs again on every
+            install and update, which replaces what it set, so a kickoff it owns can stop matching the
+            Function. To run new code in place of such a kickoff, create a new kickoff owned by your app
+            and bind that. The Function itself can belong to any app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[ConversationKickoff]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/conversation-kickoffs/{jsonable_encoder(kickoff_reference_id)}",
+            method="PATCH",
+            json={
+                "appId": app_id,
+                "functionBinding": convert_and_respect_annotation_metadata(
+                    object_=function_binding, annotation=typing.Optional[FunctionVersionBinding], direction="write"
+                ),
+            },
+            headers={
+                "content-type": "application/merge-patch+json",
             },
             request_options=request_options,
             omit=OMIT,

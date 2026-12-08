@@ -13,6 +13,8 @@ from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
 from .raw_client import AsyncRawOrganizationsClient, RawOrganizationsClient
 from .types.organization import Organization
+from .types.organization_status import OrganizationStatus
+from .types.organizations_search_response import OrganizationsSearchResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -32,6 +34,57 @@ class OrganizationsClient:
         RawOrganizationsClient
         """
         return self._raw_client
+
+    def search(
+        self,
+        *,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> OrganizationsSearchResponse:
+        """
+        Search for organizations across Maven, sorted by organization ID, ascending unless
+        `sortDesc` is true. An organization is returned whether or not it has agents.
+        A page holds at most 1000 organizations.
+
+        Only Maven staff hold this permission.
+
+        <Note>**Required permission:** `read:all-organizations`</Note>
+
+        Parameters
+        ----------
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        OrganizationsSearchResponse
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.organizations.search()
+        """
+        _response = self._raw_client.search(page=page, size=size, sort_desc=sort_desc, request_options=request_options)
+        return _response.data
 
     def create(
         self,
@@ -132,6 +185,7 @@ class OrganizationsClient:
         *,
         name: typing.Optional[str] = OMIT,
         default_language: typing.Optional[str] = OMIT,
+        status: typing.Optional[OrganizationStatus] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Organization:
         """
@@ -150,6 +204,9 @@ class OrganizationsClient:
 
         default_language : typing.Optional[str]
             The default language for the organization in ISO 639-1 code format.
+
+        status : typing.Optional[OrganizationStatus]
+            Archive the organization with `INACTIVE`, or bring an archived organization back with `ACTIVE`. Archiving fails with a conflict while any of the organization's agents is `ACTIVE`: archive the agents first. See `Organization.status`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -174,7 +231,11 @@ class OrganizationsClient:
         )
         """
         _response = self._raw_client.patch(
-            organization_reference_id, name=name, default_language=default_language, request_options=request_options
+            organization_reference_id,
+            name=name,
+            default_language=default_language,
+            status=status,
+            request_options=request_options,
         )
         return _response.data
 
@@ -403,6 +464,67 @@ class AsyncOrganizationsClient:
         """
         return self._raw_client
 
+    async def search(
+        self,
+        *,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> OrganizationsSearchResponse:
+        """
+        Search for organizations across Maven, sorted by organization ID, ascending unless
+        `sortDesc` is true. An organization is returned whether or not it has agents.
+        A page holds at most 1000 organizations.
+
+        Only Maven staff hold this permission.
+
+        <Note>**Required permission:** `read:all-organizations`</Note>
+
+        Parameters
+        ----------
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        OrganizationsSearchResponse
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.organizations.search()
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.search(
+            page=page, size=size, sort_desc=sort_desc, request_options=request_options
+        )
+        return _response.data
+
     async def create(
         self,
         organization_reference_id: str,
@@ -518,6 +640,7 @@ class AsyncOrganizationsClient:
         *,
         name: typing.Optional[str] = OMIT,
         default_language: typing.Optional[str] = OMIT,
+        status: typing.Optional[OrganizationStatus] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> Organization:
         """
@@ -536,6 +659,9 @@ class AsyncOrganizationsClient:
 
         default_language : typing.Optional[str]
             The default language for the organization in ISO 639-1 code format.
+
+        status : typing.Optional[OrganizationStatus]
+            Archive the organization with `INACTIVE`, or bring an archived organization back with `ACTIVE`. Archiving fails with a conflict while any of the organization's agents is `ACTIVE`: archive the agents first. See `Organization.status`.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -568,7 +694,11 @@ class AsyncOrganizationsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.patch(
-            organization_reference_id, name=name, default_language=default_language, request_options=request_options
+            organization_reference_id,
+            name=name,
+            default_language=default_language,
+            status=status,
+            request_options=request_options,
         )
         return _response.data
 

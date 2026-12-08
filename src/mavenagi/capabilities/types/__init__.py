@@ -36,9 +36,13 @@ from .capability_simulation_result import (
 )
 from .capability_sort_field import CapabilitySortField
 from .capability_summary import CapabilitySummary
+from .capability_upgrade_check import CapabilityUpgradeCheck
 from .conversation_context_simulation_input import ConversationContextSimulationInput
 from .conversation_kickoff_capability_execution import ConversationKickoffCapabilityExecution
 from .conversation_kickoff_simulation_input import ConversationKickoffSimulationInput
+from .function_parameter import FunctionParameter
+from .function_parameter_changes import FunctionParameterChanges
+from .function_parameter_type_change import FunctionParameterTypeChange
 from .simulated_user import SimulatedUser
 from .simulated_user_data import SimulatedUserData
 from .trigger_capability_execution import TriggerCapabilityExecution
@@ -73,9 +77,13 @@ __all__ = [
     "CapabilitySimulationResult_Trigger",
     "CapabilitySortField",
     "CapabilitySummary",
+    "CapabilityUpgradeCheck",
     "ConversationContextSimulationInput",
     "ConversationKickoffCapabilityExecution",
     "ConversationKickoffSimulationInput",
+    "FunctionParameter",
+    "FunctionParameterChanges",
+    "FunctionParameterTypeChange",
     "SimulatedUser",
     "SimulatedUserData",
     "TriggerCapabilityExecution",

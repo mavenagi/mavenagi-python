@@ -5,11 +5,12 @@ import typing
 from ..commons.types.settings_schema import SettingsSchema
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.request_options import RequestOptions
+from ..developers_commons.types.app import App
 from ..developers_commons.types.app_capability import AppCapability
 from ..developers_commons.types.app_category import AppCategory
+from ..developers_commons.types.app_response import AppResponse
 from ..developers_commons.types.link import Link
 from .raw_client import AsyncRawAppsClient, RawAppsClient
-from .types.app_response import AppResponse
 from .types.apps_search_response import AppsSearchResponse
 
 # this is used as the default value for optional parameters
@@ -60,9 +61,9 @@ class AppsClient:
         runs as Functions, which you add with the Functions API. Making the app public, sharing it with
         other organizations, and setting its logo can't be done through this API.
 
-        It can't change an app with a hosted deployment, made in App Studio, or an agent's own app (409),
-        and it can't change the permissions of an app other organizations can install, because the change
-        would reach them with no consent (409).
+        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
+        the permissions of an app other organizations can install, because the change would reach them
+        with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -161,6 +162,43 @@ class AppsClient:
         )
         return _response.data
 
+    def get(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> App:
+        """
+        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
+        your organization doesn't own, or that doesn't exist, is a 403.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        App
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.apps.get(
+            app_id="appId",
+        )
+        """
+        _response = self._raw_client.get(app_id, request_options=request_options)
+        return _response.data
+
     def patch(
         self,
         app_id: str,
@@ -182,9 +220,9 @@ class AppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio, or
-        an agent's own app (409), and it can't change the permissions of an app other organizations can
-        install, because the change would reach them with no consent (409).
+        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
+        (409), and it can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -271,7 +309,7 @@ class AppsClient:
     ) -> AppsSearchResponse:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
-        agents each is installed on. Leaves out each agent's own app.
+        agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -397,9 +435,9 @@ class AsyncAppsClient:
         runs as Functions, which you add with the Functions API. Making the app public, sharing it with
         other organizations, and setting its logo can't be done through this API.
 
-        It can't change an app with a hosted deployment, made in App Studio, or an agent's own app (409),
-        and it can't change the permissions of an app other organizations can install, because the change
-        would reach them with no consent (409).
+        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
+        the permissions of an app other organizations can install, because the change would reach them
+        with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -506,6 +544,51 @@ class AsyncAppsClient:
         )
         return _response.data
 
+    async def get(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> App:
+        """
+        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
+        your organization doesn't own, or that doesn't exist, is a 403.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        App
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.apps.get(
+                app_id="appId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get(app_id, request_options=request_options)
+        return _response.data
+
     async def patch(
         self,
         app_id: str,
@@ -527,9 +610,9 @@ class AsyncAppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio, or
-        an agent's own app (409), and it can't change the permissions of an app other organizations can
-        install, because the change would reach them with no consent (409).
+        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
+        (409), and it can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -624,7 +707,7 @@ class AsyncAppsClient:
     ) -> AppsSearchResponse:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
-        agents each is installed on. Leaves out each agent's own app.
+        agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
 
         <Note>**Required permission:** `read:apps`</Note>
 

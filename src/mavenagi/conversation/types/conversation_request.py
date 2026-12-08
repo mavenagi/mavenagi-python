@@ -94,7 +94,7 @@ class ConversationRequest(ConversationSetupFields):
     """
     Who the conversation is for. Omit this field or send `allUsers` for a conversation that any of
     the agent's users may take part in. Send `users` to restrict the conversation to the listed users.
-    A `USER` message from any other user, sent through `ask`, `askStream`, `appendNewMessages` or
+    A `USER` message from any other user, sent through `ask`, `askSync`, `askStream`, `appendNewMessages` or
     this request's `messages` when this request creates the conversation, is rejected with a 400.
     Initializing an existing conversation saves none of its `messages`.
     

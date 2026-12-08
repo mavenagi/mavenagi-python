@@ -4,8 +4,7 @@
 
 from .app_patch_request import AppPatchRequest
 from .app_request import AppRequest
-from .app_response import AppResponse
 from .apps_search_request import AppsSearchRequest
 from .apps_search_response import AppsSearchResponse
 
-__all__ = ["AppPatchRequest", "AppRequest", "AppResponse", "AppsSearchRequest", "AppsSearchResponse"]
+__all__ = ["AppPatchRequest", "AppRequest", "AppsSearchRequest", "AppsSearchResponse"]

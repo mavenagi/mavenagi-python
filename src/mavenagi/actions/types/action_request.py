@@ -50,6 +50,12 @@ class ActionRequest(ActionBase):
     """
     The Function version to bind this action to. A bound action runs exactly this version.
     Omitting it keeps the action's existing binding.
+    
+    Bind a Function only to a action that your own app created, for example through Agent
+    Designer or the Maven MCP server. An installed app registers its actions again on every
+    install and update, which replaces what it set, so a action it owns can stop matching the
+    Function. To run new code in place of such a action, create a new action owned by your app
+    and bind that. The Function itself can belong to any app.
     """
 
     if IS_PYDANTIC_V2:
