@@ -169,6 +169,9 @@ class RawAssetsClient:
         committed, don't write to the upload URL again, even with the same bytes: committing after
         that may return a 409, and the file then has to be uploaded as a new asset.
 
+        Commit within 30 minutes after the upload URL expires. A first commit after that returns a
+        409, and the file has to be uploaded as a new asset.
+
         <Note>**Required permission:** `ask:agent`</Note>
 
         Parameters
@@ -406,6 +409,9 @@ class AsyncRawAssetsClient:
         is unchanged, so a client can retry a commit; a different checksum returns a 409. Once
         committed, don't write to the upload URL again, even with the same bytes: committing after
         that may return a 409, and the file then has to be uploaded as a new asset.
+
+        Commit within 30 minutes after the upload URL expires. A first commit after that returns a
+        409, and the file has to be uploaded as a new asset.
 
         <Note>**Required permission:** `ask:agent`</Note>
 

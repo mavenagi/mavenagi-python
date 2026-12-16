@@ -21,7 +21,7 @@ class ConversationModePrecondition(PreconditionBase):
         pydantic.Field()
     )
     """
-    The mode the conversation must be running in for the precondition to be met. Omit the operator for an exact match, or set it to NOT to invert (NOT + VOICE is equivalent to TEXT). Any other operator is rejected with a 400.
+    The mode the conversation must be running in for the precondition to be met. Use VOICE to apply a charter only on voice calls (phone or realtime audio), or TEXT to apply it only to written conversations such as chat and email. Omit the operator for an exact match, or set it to NOT to invert (NOT + VOICE is equivalent to TEXT). Any other operator is rejected with a 400.
     """
 
     if IS_PYDANTIC_V2:

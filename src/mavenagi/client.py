@@ -25,6 +25,7 @@ from .inbox.client import AsyncInboxClient, InboxClient
 from .integrations.client import AsyncIntegrationsClient, IntegrationsClient
 from .intelligent_fields.client import AsyncIntelligentFieldsClient, IntelligentFieldsClient
 from .knowledge.client import AsyncKnowledgeClient, KnowledgeClient
+from .magi.client import AsyncMagiClient, MagiClient
 from .organizations.client import AsyncOrganizationsClient, OrganizationsClient
 from .scenarios.client import AsyncScenariosClient, ScenariosClient
 from .segments.client import AsyncSegmentsClient, SegmentsClient
@@ -134,6 +135,7 @@ class MavenAGI:
         self.integrations = IntegrationsClient(client_wrapper=self._client_wrapper)
         self.intelligent_fields = IntelligentFieldsClient(client_wrapper=self._client_wrapper)
         self.knowledge = KnowledgeClient(client_wrapper=self._client_wrapper)
+        self.magi = MagiClient(client_wrapper=self._client_wrapper)
         self.organizations = OrganizationsClient(client_wrapper=self._client_wrapper)
         self.scenarios = ScenariosClient(client_wrapper=self._client_wrapper)
         self.segments = SegmentsClient(client_wrapper=self._client_wrapper)
@@ -243,6 +245,7 @@ class AsyncMavenAGI:
         self.integrations = AsyncIntegrationsClient(client_wrapper=self._client_wrapper)
         self.intelligent_fields = AsyncIntelligentFieldsClient(client_wrapper=self._client_wrapper)
         self.knowledge = AsyncKnowledgeClient(client_wrapper=self._client_wrapper)
+        self.magi = AsyncMagiClient(client_wrapper=self._client_wrapper)
         self.organizations = AsyncOrganizationsClient(client_wrapper=self._client_wrapper)
         self.scenarios = AsyncScenariosClient(client_wrapper=self._client_wrapper)
         self.segments = AsyncSegmentsClient(client_wrapper=self._client_wrapper)

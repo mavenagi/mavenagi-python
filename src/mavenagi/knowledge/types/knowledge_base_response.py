@@ -110,7 +110,17 @@ class KnowledgeBaseResponse(KnowledgeBaseProperties):
         typing.Optional[EntityId], FieldMetadata(alias="activeVersionId")
     ] = pydantic.Field(default=None)
     """
-    ID of the knowledge base version that is currently active. Documents can be fetched using this version ID.
+    ID of the most recent knowledge base version finalized with status `SUCCEEDED`. Finalizing
+    a version as `FAILED` or `CANCELED` does not change it. Before the first successful
+    finalize, it names the placeholder version created with the knowledge base; the first
+    `createKnowledgeBaseVersion` call marks that placeholder `FAILED` if it is still pending.
+    A successfully finalized version may still be indexing, and until it publishes the agent
+    keeps serving the version published before it.
+    To find the serving version, call `listKnowledgeBaseVersions` and take the newest version
+    whose `indexingState.status` is `PUBLISHED`; older versions can stay `PUBLISHED`. If none
+    is `PUBLISHED`, take the newest version whose `status` is `SUCCEEDED` and that has no
+    `indexingState`: it was created without versioned indexing. If there is neither, no
+    version is serving yet.
     """
 
     most_recent_version_status: typing_extensions.Annotated[

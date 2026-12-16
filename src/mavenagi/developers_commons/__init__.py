@@ -4,12 +4,15 @@
 
 from .types import (
     App,
+    AppAttribution,
     AppCapability,
     AppCategory,
     AppDirectoryDetails,
     AppDirectoryListing,
     AppInstalled,
+    AppProfile,
     AppResponse,
+    AppSummary,
     AppVisibility,
     AppsFilter,
     AppsResponse,
@@ -22,16 +25,20 @@ from .types import (
     Link,
     MarketplaceApp,
     MarketplaceAppDetail,
+    OwnedAppFields,
 )
 
 __all__ = [
     "App",
+    "AppAttribution",
     "AppCapability",
     "AppCategory",
     "AppDirectoryDetails",
     "AppDirectoryListing",
     "AppInstalled",
+    "AppProfile",
     "AppResponse",
+    "AppSummary",
     "AppVisibility",
     "AppsFilter",
     "AppsResponse",
@@ -44,4 +51,5 @@ __all__ = [
     "Link",
     "MarketplaceApp",
     "MarketplaceAppDetail",
+    "OwnedAppFields",
 ]

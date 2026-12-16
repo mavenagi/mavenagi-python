@@ -8,12 +8,11 @@ from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 from .app_directory_listing import AppDirectoryListing
 from .app_visibility import AppVisibility
-from .developer_organization import DeveloperOrganization
 
 
 class BaseApp(AppDirectoryListing):
     """
-    The fields every app exposes, whatever the surface it is returned from.
+    The fields every app exposes, whatever the surface it is returned from, a search included.
     """
 
     id: str = pydantic.Field()
@@ -33,23 +32,11 @@ class BaseApp(AppDirectoryListing):
     Id of the organization that authored the app, which is not the organization it is installed in.
     """
 
-    creator: typing.Optional[DeveloperOrganization] = pydantic.Field(default=None)
-    """
-    Public profile of the authoring organization, for attribution in the directory.
-    """
-
     visibility: AppVisibility = pydantic.Field()
     """
     Who can discover the app. PUBLIC is listed for every organization; PRIVATE is limited to the
     authoring organization and any organization it has been shared with; IN_DEVELOPMENT is not
     yet listed.
-    """
-
-    logo_url: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="logoUrl")] = pydantic.Field(
-        default=None
-    )
-    """
-    URL of the app's logo. Presigned and short-lived when the logo is stored by Maven.
     """
 
     is_agent_app: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="isAgentApp")] = (

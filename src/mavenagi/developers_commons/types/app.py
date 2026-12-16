@@ -37,6 +37,7 @@ class App(AppResponse):
         ],
         categories=["COMMUNICATION"],
         capabilities=["ACTIONS", "TRIGGERS", "KNOWLEDGE_BASES"],
+        deployment_type="VERCEL_AND_GITHUB",
         settings_schema=[
             SettingsSchemaEntry_Text(
                 key="acme.api.key",

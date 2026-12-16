@@ -15,11 +15,6 @@ class AppDirectoryListing(UniversalBaseModel):
     How an app is described on its card in the app directory. Its organization sets these.
     """
 
-    description: typing.Optional[str] = pydantic.Field(default=None)
-    """
-    Full description shown on the app's detail page.
-    """
-
     short_description: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="shortDescription")] = (
         pydantic.Field(default=None)
     )

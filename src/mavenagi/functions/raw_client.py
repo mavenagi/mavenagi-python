@@ -46,6 +46,10 @@ class RawFunctionsClient:
         organization must be the app's owning organization. A new function has no versions until one
         is created.
 
+        So the app can't be one you only installed, or one that calls on your behalf, such as the
+        Maven MCP server's own app `mcp`: naming one returns 404. Put an agent's functions in its
+        own app, which `apps.search` lists and whose ID usually ends in `-default`.
+
         The call is idempotent: a function with this ID is returned unchanged, and a request naming a
         different `functionType` than the function's is a 409. When no function has this ID,
         including when one with this ID was deleted, a new function is created with no versions and
@@ -1257,6 +1261,10 @@ class AsyncRawFunctionsClient:
         Create or update a function in the app named by `functionId.appId`. The `X-Organization-Id`
         organization must be the app's owning organization. A new function has no versions until one
         is created.
+
+        So the app can't be one you only installed, or one that calls on your behalf, such as the
+        Maven MCP server's own app `mcp`: naming one returns 404. Put an agent's functions in its
+        own app, which `apps.search` lists and whose ID usually ends in `-default`.
 
         The call is idempotent: a function with this ID is returned unchanged, and a request naming a
         different `functionType` than the function's is a 409. When no function has this ID,

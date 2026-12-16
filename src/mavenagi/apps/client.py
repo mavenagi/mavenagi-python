@@ -11,6 +11,7 @@ from ..developers_commons.types.app_category import AppCategory
 from ..developers_commons.types.app_response import AppResponse
 from ..developers_commons.types.link import Link
 from .raw_client import AsyncRawAppsClient, RawAppsClient
+from .types.app_logo_upload_url_response import AppLogoUploadUrlResponse
 from .types.apps_search_response import AppsSearchResponse
 
 # this is used as the default value for optional parameters
@@ -41,8 +42,8 @@ class AppsClient:
         capabilities: typing.Sequence[AppCapability],
         links: typing.Sequence[Link],
         settings_schema: SettingsSchema,
-        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         description: typing.Optional[str] = OMIT,
+        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         short_description: typing.Optional[str] = OMIT,
         installation_instructions: typing.Optional[str] = OMIT,
         instructions: typing.Optional[str] = OMIT,
@@ -58,12 +59,12 @@ class AppsClient:
 
         A new app is in development: only your organization can see it in the app directory, and install
         it on its agents with the app directory's install (`POST /v1/directory/{appId}/install`). Its code
-        runs as Functions, which you add with the Functions API. Making the app public, sharing it with
-        other organizations, and setting its logo can't be done through this API.
+        runs as Functions, which you add with the Functions API. This API can't make the app public or
+        share it with other organizations. To set the app's logo, use `getLogoUploadUrl`.
 
-        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
-        the permissions of an app other organizations can install, because the change would reach them
-        with no consent (409).
+        It can also replace an app with a hosted deployment, made in App Studio. The app keeps its
+        deployment. It can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -91,15 +92,16 @@ class AppsClient:
             The settings the app accepts. Drives the install form, and describes which values are files
             rather than plain values.
 
+        description : typing.Optional[str]
+            Full description shown on the app's detail page.
+
         requested_permissions : typing.Optional[typing.Sequence[str]]
             The Maven API permissions the app's Functions get when they run, such as `read:conversations`.
             Defaults to none. You can request only permissions you hold yourself. A Function's token
             carries only the ones that act on one agent: `ask:agent`, `create:simulations`, `read:agents`,
             `edit:agents`, `read:organization`, and reading, editing and deleting conversations and
-            documents.
-
-        description : typing.Optional[str]
-            Full description shown on the app's detail page.
+            documents. The list is stored with each permission once, and a list too long for the app's
+            token is refused with a 400.
 
         short_description : typing.Optional[str]
             One-line summary shown on the app's card in the directory listing.
@@ -153,8 +155,8 @@ class AppsClient:
             capabilities=capabilities,
             links=links,
             settings_schema=settings_schema,
-            requested_permissions=requested_permissions,
             description=description,
+            requested_permissions=requested_permissions,
             short_description=short_description,
             installation_instructions=installation_instructions,
             instructions=instructions,
@@ -164,8 +166,9 @@ class AppsClient:
 
     def get(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> App:
         """
-        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
-        your organization doesn't own, or that doesn't exist, is a 403.
+        Get an app your organization owns, as `createOrUpdate` and `patch` return it. An app your
+        organization doesn't own, or that doesn't exist, is a 403. A deleted app is a 403 too, so to
+        confirm a delete, check that `search` no longer lists the app.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -220,9 +223,9 @@ class AppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
-        (409), and it can't change the permissions of an app other organizations can install, because
-        the change would reach them with no consent (409).
+        you don't hold is a 403. It can also change an app with a hosted deployment, made in App Studio.
+        The app keeps its deployment. It can't change the permissions of an app other organizations can
+        install, because the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -259,7 +262,7 @@ class AppsClient:
             The settings the app accepts, which the person installing it fills in.
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
-            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself.
+            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself. The list is stored with each permission once, and a list too long for the app's token is refused with a 400.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -310,6 +313,8 @@ class AppsClient:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
         agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
+        Each result is a summary: `get` returns the app's full description, settings schema and
+        instructions.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -390,6 +395,112 @@ class AppsClient:
         _response = self._raw_client.delete(app_id, request_options=request_options)
         return _response.data
 
+    def get_logo_upload_url(
+        self,
+        app_id: str,
+        *,
+        content_type: str,
+        content_length: int,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AppLogoUploadUrlResponse:
+        """
+        Get a URL to upload the logo of an app your organization owns. Upload the file with an HTTP PUT
+        of its bytes to `uploadUrl`, with the `Content-Type` and `Content-Length` of this request and
+        the header `x-ms-blob-type: BlockBlob`. Some storage needs that header, and all storage accepts
+        it. The file must be a PNG, JPEG or SVG of at most 2 MB. The upload replaces the app's logo
+        immediately: no other call is necessary. The upload URL is valid for a short time only.
+
+        `logoUrl` returns only a PNG, JPEG or SVG of at most 2 MB. If you upload a different file, the
+        app has no logo. `logoUrl` serves the file as a download. An `<img>` element shows it, but a
+        browser that opens the URL directly downloads the file and does not show it.
+
+        `get`, `createOrUpdate` and `patch` return the logo as `logoUrl`. When the app has no logo,
+        `logoUrl` is not set. To remove the logo, use `deleteLogo`. This endpoint and `deleteLogo` also
+        work on an app with a hosted deployment, made in App Studio.
+
+        An app your organization doesn't own, or that doesn't exist, is a 403. A different file type, or
+        a file larger than 2 MB, is a 400.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        content_type : str
+            The file's media type, `image/png`, `image/jpeg` or `image/svg+xml`.
+
+        content_length : int
+            The file's size in bytes, at most 2097152 (2 MB).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AppLogoUploadUrlResponse
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.apps.get_logo_upload_url(
+            app_id="order-lookup",
+            content_type="image/png",
+            content_length=20480,
+        )
+        """
+        _response = self._raw_client.get_logo_upload_url(
+            app_id, content_type=content_type, content_length=content_length, request_options=request_options
+        )
+        return _response.data
+
+    def delete_logo(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+        """
+        Remove the logo of an app your organization owns. After this, `get` returns no `logoUrl`. An app
+        with no logo is not an error. An app your organization doesn't own, or that doesn't exist, is a
+        403.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.apps.delete_logo(
+            app_id="appId",
+        )
+        """
+        _response = self._raw_client.delete_logo(app_id, request_options=request_options)
+        return _response.data
+
 
 class AsyncAppsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
@@ -415,8 +526,8 @@ class AsyncAppsClient:
         capabilities: typing.Sequence[AppCapability],
         links: typing.Sequence[Link],
         settings_schema: SettingsSchema,
-        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         description: typing.Optional[str] = OMIT,
+        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         short_description: typing.Optional[str] = OMIT,
         installation_instructions: typing.Optional[str] = OMIT,
         instructions: typing.Optional[str] = OMIT,
@@ -432,12 +543,12 @@ class AsyncAppsClient:
 
         A new app is in development: only your organization can see it in the app directory, and install
         it on its agents with the app directory's install (`POST /v1/directory/{appId}/install`). Its code
-        runs as Functions, which you add with the Functions API. Making the app public, sharing it with
-        other organizations, and setting its logo can't be done through this API.
+        runs as Functions, which you add with the Functions API. This API can't make the app public or
+        share it with other organizations. To set the app's logo, use `getLogoUploadUrl`.
 
-        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
-        the permissions of an app other organizations can install, because the change would reach them
-        with no consent (409).
+        It can also replace an app with a hosted deployment, made in App Studio. The app keeps its
+        deployment. It can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -465,15 +576,16 @@ class AsyncAppsClient:
             The settings the app accepts. Drives the install form, and describes which values are files
             rather than plain values.
 
+        description : typing.Optional[str]
+            Full description shown on the app's detail page.
+
         requested_permissions : typing.Optional[typing.Sequence[str]]
             The Maven API permissions the app's Functions get when they run, such as `read:conversations`.
             Defaults to none. You can request only permissions you hold yourself. A Function's token
             carries only the ones that act on one agent: `ask:agent`, `create:simulations`, `read:agents`,
             `edit:agents`, `read:organization`, and reading, editing and deleting conversations and
-            documents.
-
-        description : typing.Optional[str]
-            Full description shown on the app's detail page.
+            documents. The list is stored with each permission once, and a list too long for the app's
+            token is refused with a 400.
 
         short_description : typing.Optional[str]
             One-line summary shown on the app's card in the directory listing.
@@ -535,8 +647,8 @@ class AsyncAppsClient:
             capabilities=capabilities,
             links=links,
             settings_schema=settings_schema,
-            requested_permissions=requested_permissions,
             description=description,
+            requested_permissions=requested_permissions,
             short_description=short_description,
             installation_instructions=installation_instructions,
             instructions=instructions,
@@ -546,8 +658,9 @@ class AsyncAppsClient:
 
     async def get(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> App:
         """
-        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
-        your organization doesn't own, or that doesn't exist, is a 403.
+        Get an app your organization owns, as `createOrUpdate` and `patch` return it. An app your
+        organization doesn't own, or that doesn't exist, is a 403. A deleted app is a 403 too, so to
+        confirm a delete, check that `search` no longer lists the app.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -610,9 +723,9 @@ class AsyncAppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
-        (409), and it can't change the permissions of an app other organizations can install, because
-        the change would reach them with no consent (409).
+        you don't hold is a 403. It can also change an app with a hosted deployment, made in App Studio.
+        The app keeps its deployment. It can't change the permissions of an app other organizations can
+        install, because the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -649,7 +762,7 @@ class AsyncAppsClient:
             The settings the app accepts, which the person installing it fills in.
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
-            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself.
+            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself. The list is stored with each permission once, and a list too long for the app's token is refused with a 400.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -708,6 +821,8 @@ class AsyncAppsClient:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
         agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
+        Each result is a summary: `get` returns the app's full description, settings schema and
+        instructions.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -804,4 +919,126 @@ class AsyncAppsClient:
         asyncio.run(main())
         """
         _response = await self._raw_client.delete(app_id, request_options=request_options)
+        return _response.data
+
+    async def get_logo_upload_url(
+        self,
+        app_id: str,
+        *,
+        content_type: str,
+        content_length: int,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AppLogoUploadUrlResponse:
+        """
+        Get a URL to upload the logo of an app your organization owns. Upload the file with an HTTP PUT
+        of its bytes to `uploadUrl`, with the `Content-Type` and `Content-Length` of this request and
+        the header `x-ms-blob-type: BlockBlob`. Some storage needs that header, and all storage accepts
+        it. The file must be a PNG, JPEG or SVG of at most 2 MB. The upload replaces the app's logo
+        immediately: no other call is necessary. The upload URL is valid for a short time only.
+
+        `logoUrl` returns only a PNG, JPEG or SVG of at most 2 MB. If you upload a different file, the
+        app has no logo. `logoUrl` serves the file as a download. An `<img>` element shows it, but a
+        browser that opens the URL directly downloads the file and does not show it.
+
+        `get`, `createOrUpdate` and `patch` return the logo as `logoUrl`. When the app has no logo,
+        `logoUrl` is not set. To remove the logo, use `deleteLogo`. This endpoint and `deleteLogo` also
+        work on an app with a hosted deployment, made in App Studio.
+
+        An app your organization doesn't own, or that doesn't exist, is a 403. A different file type, or
+        a file larger than 2 MB, is a 400.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        content_type : str
+            The file's media type, `image/png`, `image/jpeg` or `image/svg+xml`.
+
+        content_length : int
+            The file's size in bytes, at most 2097152 (2 MB).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AppLogoUploadUrlResponse
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.apps.get_logo_upload_url(
+                app_id="order-lookup",
+                content_type="image/png",
+                content_length=20480,
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_logo_upload_url(
+            app_id, content_type=content_type, content_length=content_length, request_options=request_options
+        )
+        return _response.data
+
+    async def delete_logo(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> None:
+        """
+        Remove the logo of an app your organization owns. After this, `get` returns no `logoUrl`. An app
+        with no logo is not an error. An app your organization doesn't own, or that doesn't exist, is a
+        403.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        None
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.apps.delete_logo(
+                app_id="appId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.delete_logo(app_id, request_options=request_options)
         return _response.data

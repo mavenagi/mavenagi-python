@@ -41,6 +41,9 @@ class RawEventsClient:
         Once a conversation has been deleted, an event that references it, or one of its messages,
         can be refused with a `409 Conflict`.
 
+        Keep the event's `id.referenceId` to 191 characters or fewer. A longer one can make the
+        event's ID too long to store, and the create is then rejected with a 400.
+
         <Note>**Required permission:** `ask:agent`. An event with `executionMode: SIMULATION` also needs `create:simulations`.</Note>
 
         Parameters
@@ -514,6 +517,9 @@ class AsyncRawEventsClient:
 
         Once a conversation has been deleted, an event that references it, or one of its messages,
         can be refused with a `409 Conflict`.
+
+        Keep the event's `id.referenceId` to 191 characters or fewer. A longer one can make the
+        event's ID too long to store, and the create is then rejected with a 400.
 
         <Note>**Required permission:** `ask:agent`. An event with `executionMode: SIMULATION` also needs `create:simulations`.</Note>
 

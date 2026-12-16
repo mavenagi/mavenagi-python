@@ -9,10 +9,11 @@ import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 from .app_directory_details import AppDirectoryDetails
+from .app_profile import AppProfile
 from .base_app import BaseApp
 
 
-class BaseDetailApp(BaseApp, AppDirectoryDetails):
+class BaseDetailApp(BaseApp, AppProfile, AppDirectoryDetails):
     """
     An app with the extra detail needed to render its page and drive installation.
     """

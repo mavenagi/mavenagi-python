@@ -245,6 +245,9 @@ class KnowledgeClient:
         Knowledge bases refresh on a schedule determined by the `refreshFrequency` field.
         They can also be refreshed on demand by calling this endpoint.
 
+        If the latest version of the knowledge base is still pending or in progress, the request
+        fails with a 409 Conflict. Wait for that version to finish, or cancel it first.
+
         <Note>**Required permission:** `edit:agents`</Note>
 
         Parameters
@@ -875,9 +878,9 @@ class KnowledgeClient:
               - application/pdf
               - application/vnd.openxmlformats-officedocument.wordprocessingml.document (docx)
               - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (xlsx)
-            Multi-record formats that fan out into many documents (text/csv, application/json,
-            application/jsonl) are not supported here. Any other type accepted by `initiateUpload`
-            (e.g. images, audio, video) will result in a failed knowledge base version.
+            Any other type, including the multi-record formats (text/csv, application/json,
+            application/jsonl) and the images, audio, and video `initiateUpload` accepts, is
+            rejected with a 400.
             Either this or content is required, but not both. The asset must have a checksum provided at commit time (see `commitUpload`).
 
         content : typing.Optional[str]
@@ -1410,6 +1413,9 @@ class AsyncKnowledgeClient:
 
         Knowledge bases refresh on a schedule determined by the `refreshFrequency` field.
         They can also be refreshed on demand by calling this endpoint.
+
+        If the latest version of the knowledge base is still pending or in progress, the request
+        fails with a 409 Conflict. Wait for that version to finish, or cancel it first.
 
         <Note>**Required permission:** `edit:agents`</Note>
 
@@ -2113,9 +2119,9 @@ class AsyncKnowledgeClient:
               - application/pdf
               - application/vnd.openxmlformats-officedocument.wordprocessingml.document (docx)
               - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet (xlsx)
-            Multi-record formats that fan out into many documents (text/csv, application/json,
-            application/jsonl) are not supported here. Any other type accepted by `initiateUpload`
-            (e.g. images, audio, video) will result in a failed knowledge base version.
+            Any other type, including the multi-record formats (text/csv, application/json,
+            application/jsonl) and the images, audio, and video `initiateUpload` accepts, is
+            rejected with a 400.
             Either this or content is required, but not both. The asset must have a checksum provided at commit time (see `commitUpload`).
 
         content : typing.Optional[str]

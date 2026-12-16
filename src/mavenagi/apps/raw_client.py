@@ -22,6 +22,7 @@ from ..developers_commons.types.app_capability import AppCapability
 from ..developers_commons.types.app_category import AppCategory
 from ..developers_commons.types.app_response import AppResponse
 from ..developers_commons.types.link import Link
+from .types.app_logo_upload_url_response import AppLogoUploadUrlResponse
 from .types.apps_search_response import AppsSearchResponse
 
 # this is used as the default value for optional parameters
@@ -41,8 +42,8 @@ class RawAppsClient:
         capabilities: typing.Sequence[AppCapability],
         links: typing.Sequence[Link],
         settings_schema: SettingsSchema,
-        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         description: typing.Optional[str] = OMIT,
+        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         short_description: typing.Optional[str] = OMIT,
         installation_instructions: typing.Optional[str] = OMIT,
         instructions: typing.Optional[str] = OMIT,
@@ -58,12 +59,12 @@ class RawAppsClient:
 
         A new app is in development: only your organization can see it in the app directory, and install
         it on its agents with the app directory's install (`POST /v1/directory/{appId}/install`). Its code
-        runs as Functions, which you add with the Functions API. Making the app public, sharing it with
-        other organizations, and setting its logo can't be done through this API.
+        runs as Functions, which you add with the Functions API. This API can't make the app public or
+        share it with other organizations. To set the app's logo, use `getLogoUploadUrl`.
 
-        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
-        the permissions of an app other organizations can install, because the change would reach them
-        with no consent (409).
+        It can also replace an app with a hosted deployment, made in App Studio. The app keeps its
+        deployment. It can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -91,15 +92,16 @@ class RawAppsClient:
             The settings the app accepts. Drives the install form, and describes which values are files
             rather than plain values.
 
+        description : typing.Optional[str]
+            Full description shown on the app's detail page.
+
         requested_permissions : typing.Optional[typing.Sequence[str]]
             The Maven API permissions the app's Functions get when they run, such as `read:conversations`.
             Defaults to none. You can request only permissions you hold yourself. A Function's token
             carries only the ones that act on one agent: `ask:agent`, `create:simulations`, `read:agents`,
             `edit:agents`, `read:organization`, and reading, editing and deleting conversations and
-            documents.
-
-        description : typing.Optional[str]
-            Full description shown on the app's detail page.
+            documents. The list is stored with each permission once, and a list too long for the app's
+            token is refused with a 400.
 
         short_description : typing.Optional[str]
             One-line summary shown on the app's card in the directory listing.
@@ -124,8 +126,8 @@ class RawAppsClient:
             json={
                 "id": id,
                 "name": name,
-                "requestedPermissions": requested_permissions,
                 "description": description,
+                "requestedPermissions": requested_permissions,
                 "shortDescription": short_description,
                 "categories": categories,
                 "capabilities": capabilities,
@@ -213,8 +215,9 @@ class RawAppsClient:
 
     def get(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> HttpResponse[App]:
         """
-        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
-        your organization doesn't own, or that doesn't exist, is a 403.
+        Get an app your organization owns, as `createOrUpdate` and `patch` return it. An app your
+        organization doesn't own, or that doesn't exist, is a 403. A deleted app is a 403 too, so to
+        confirm a delete, check that `search` no longer lists the app.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -326,9 +329,9 @@ class RawAppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
-        (409), and it can't change the permissions of an app other organizations can install, because
-        the change would reach them with no consent (409).
+        you don't hold is a 403. It can also change an app with a hosted deployment, made in App Studio.
+        The app keeps its deployment. It can't change the permissions of an app other organizations can
+        install, because the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -365,7 +368,7 @@ class RawAppsClient:
             The settings the app accepts, which the person installing it fills in.
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
-            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself.
+            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself. The list is stored with each permission once, and a list too long for the app's token is refused with a 400.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -480,6 +483,8 @@ class RawAppsClient:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
         agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
+        Each result is a summary: `get` returns the app's full description, settings schema and
+        instructions.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -675,6 +680,222 @@ class RawAppsClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def get_logo_upload_url(
+        self,
+        app_id: str,
+        *,
+        content_type: str,
+        content_length: int,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[AppLogoUploadUrlResponse]:
+        """
+        Get a URL to upload the logo of an app your organization owns. Upload the file with an HTTP PUT
+        of its bytes to `uploadUrl`, with the `Content-Type` and `Content-Length` of this request and
+        the header `x-ms-blob-type: BlockBlob`. Some storage needs that header, and all storage accepts
+        it. The file must be a PNG, JPEG or SVG of at most 2 MB. The upload replaces the app's logo
+        immediately: no other call is necessary. The upload URL is valid for a short time only.
+
+        `logoUrl` returns only a PNG, JPEG or SVG of at most 2 MB. If you upload a different file, the
+        app has no logo. `logoUrl` serves the file as a download. An `<img>` element shows it, but a
+        browser that opens the URL directly downloads the file and does not show it.
+
+        `get`, `createOrUpdate` and `patch` return the logo as `logoUrl`. When the app has no logo,
+        `logoUrl` is not set. To remove the logo, use `deleteLogo`. This endpoint and `deleteLogo` also
+        work on an app with a hosted deployment, made in App Studio.
+
+        An app your organization doesn't own, or that doesn't exist, is a 403. A different file type, or
+        a file larger than 2 MB, is a 400.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        content_type : str
+            The file's media type, `image/png`, `image/jpeg` or `image/svg+xml`.
+
+        content_length : int
+            The file's size in bytes, at most 2097152 (2 MB).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[AppLogoUploadUrlResponse]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/apps/{jsonable_encoder(app_id)}/logo/upload-url",
+            method="POST",
+            json={
+                "contentType": content_type,
+                "contentLength": content_length,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    AppLogoUploadUrlResponse,
+                    parse_obj_as(
+                        type_=AppLogoUploadUrlResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def delete_logo(
+        self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[None]:
+        """
+        Remove the logo of an app your organization owns. After this, `get` returns no `logoUrl`. An app
+        with no logo is not an error. An app your organization doesn't own, or that doesn't exist, is a
+        403.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[None]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/apps/{jsonable_encoder(app_id)}/logo",
+            method="DELETE",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return HttpResponse(response=_response, data=None)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
 
 class AsyncRawAppsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
@@ -689,8 +910,8 @@ class AsyncRawAppsClient:
         capabilities: typing.Sequence[AppCapability],
         links: typing.Sequence[Link],
         settings_schema: SettingsSchema,
-        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         description: typing.Optional[str] = OMIT,
+        requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         short_description: typing.Optional[str] = OMIT,
         installation_instructions: typing.Optional[str] = OMIT,
         instructions: typing.Optional[str] = OMIT,
@@ -706,12 +927,12 @@ class AsyncRawAppsClient:
 
         A new app is in development: only your organization can see it in the app directory, and install
         it on its agents with the app directory's install (`POST /v1/directory/{appId}/install`). Its code
-        runs as Functions, which you add with the Functions API. Making the app public, sharing it with
-        other organizations, and setting its logo can't be done through this API.
+        runs as Functions, which you add with the Functions API. This API can't make the app public or
+        share it with other organizations. To set the app's logo, use `getLogoUploadUrl`.
 
-        It can't change an app with a hosted deployment, made in App Studio (409), and it can't change
-        the permissions of an app other organizations can install, because the change would reach them
-        with no consent (409).
+        It can also replace an app with a hosted deployment, made in App Studio. The app keeps its
+        deployment. It can't change the permissions of an app other organizations can install, because
+        the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -739,15 +960,16 @@ class AsyncRawAppsClient:
             The settings the app accepts. Drives the install form, and describes which values are files
             rather than plain values.
 
+        description : typing.Optional[str]
+            Full description shown on the app's detail page.
+
         requested_permissions : typing.Optional[typing.Sequence[str]]
             The Maven API permissions the app's Functions get when they run, such as `read:conversations`.
             Defaults to none. You can request only permissions you hold yourself. A Function's token
             carries only the ones that act on one agent: `ask:agent`, `create:simulations`, `read:agents`,
             `edit:agents`, `read:organization`, and reading, editing and deleting conversations and
-            documents.
-
-        description : typing.Optional[str]
-            Full description shown on the app's detail page.
+            documents. The list is stored with each permission once, and a list too long for the app's
+            token is refused with a 400.
 
         short_description : typing.Optional[str]
             One-line summary shown on the app's card in the directory listing.
@@ -772,8 +994,8 @@ class AsyncRawAppsClient:
             json={
                 "id": id,
                 "name": name,
-                "requestedPermissions": requested_permissions,
                 "description": description,
+                "requestedPermissions": requested_permissions,
                 "shortDescription": short_description,
                 "categories": categories,
                 "capabilities": capabilities,
@@ -863,8 +1085,9 @@ class AsyncRawAppsClient:
         self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[App]:
         """
-        Get an app your organization owns, as `createOrUpdate`, `patch` and `search` return it. An app
-        your organization doesn't own, or that doesn't exist, is a 403.
+        Get an app your organization owns, as `createOrUpdate` and `patch` return it. An app your
+        organization doesn't own, or that doesn't exist, is a 403. A deleted app is a 403 too, so to
+        confirm a delete, check that `search` no longer lists the app.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -976,9 +1199,9 @@ class AsyncRawAppsClient:
         values. Set a text field to null to clear it; send `[]` to empty a list.
 
         An app your organization doesn't own, or that doesn't exist, is a 403. Requesting a permission
-        you don't hold is a 403. It can't change an app with a hosted deployment, made in App Studio
-        (409), and it can't change the permissions of an app other organizations can install, because
-        the change would reach them with no consent (409).
+        you don't hold is a 403. It can also change an app with a hosted deployment, made in App Studio.
+        The app keeps its deployment. It can't change the permissions of an app other organizations can
+        install, because the change would reach them with no consent (409).
 
         <Note>**Required permission:** `edit:apps`</Note>
 
@@ -1015,7 +1238,7 @@ class AsyncRawAppsClient:
             The settings the app accepts, which the person installing it fills in.
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
-            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself.
+            The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself. The list is stored with each permission once, and a list too long for the app's token is refused with a 400.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1130,6 +1353,8 @@ class AsyncRawAppsClient:
         """
         Search the apps your organization owns, newest first unless `sortDesc` is false, with how many
         agents each is installed on. Includes each agent's own app, which holds that agent's Functions.
+        Each result is a summary: `get` returns the app's full description, settings schema and
+        instructions.
 
         <Note>**Required permission:** `read:apps`</Note>
 
@@ -1261,6 +1486,222 @@ class AsyncRawAppsClient:
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"v1/apps/{jsonable_encoder(app_id)}",
+            method="DELETE",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                return AsyncHttpResponse(response=_response, data=None)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def get_logo_upload_url(
+        self,
+        app_id: str,
+        *,
+        content_type: str,
+        content_length: int,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[AppLogoUploadUrlResponse]:
+        """
+        Get a URL to upload the logo of an app your organization owns. Upload the file with an HTTP PUT
+        of its bytes to `uploadUrl`, with the `Content-Type` and `Content-Length` of this request and
+        the header `x-ms-blob-type: BlockBlob`. Some storage needs that header, and all storage accepts
+        it. The file must be a PNG, JPEG or SVG of at most 2 MB. The upload replaces the app's logo
+        immediately: no other call is necessary. The upload URL is valid for a short time only.
+
+        `logoUrl` returns only a PNG, JPEG or SVG of at most 2 MB. If you upload a different file, the
+        app has no logo. `logoUrl` serves the file as a download. An `<img>` element shows it, but a
+        browser that opens the URL directly downloads the file and does not show it.
+
+        `get`, `createOrUpdate` and `patch` return the logo as `logoUrl`. When the app has no logo,
+        `logoUrl` is not set. To remove the logo, use `deleteLogo`. This endpoint and `deleteLogo` also
+        work on an app with a hosted deployment, made in App Studio.
+
+        An app your organization doesn't own, or that doesn't exist, is a 403. A different file type, or
+        a file larger than 2 MB, is a 400.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        content_type : str
+            The file's media type, `image/png`, `image/jpeg` or `image/svg+xml`.
+
+        content_length : int
+            The file's size in bytes, at most 2097152 (2 MB).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[AppLogoUploadUrlResponse]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/apps/{jsonable_encoder(app_id)}/logo/upload-url",
+            method="POST",
+            json={
+                "contentType": content_type,
+                "contentLength": content_length,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    AppLogoUploadUrlResponse,
+                    parse_obj_as(
+                        type_=AppLogoUploadUrlResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def delete_logo(
+        self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[None]:
+        """
+        Remove the logo of an app your organization owns. After this, `get` returns no `logoUrl`. An app
+        with no logo is not an error. An app your organization doesn't own, or that doesn't exist, is a
+        403.
+
+        <Note>**Required permission:** `edit:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The ID of the app.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[None]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/apps/{jsonable_encoder(app_id)}/logo",
             method="DELETE",
             request_options=request_options,
         )

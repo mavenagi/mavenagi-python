@@ -56,6 +56,10 @@ class ActionRequest(ActionBase):
     install and update, which replaces what it set, so a action it owns can stop matching the
     Function. To run new code in place of such a action, create a new action owned by your app
     and bind that. The Function itself can belong to any app.
+    
+    Binding doesn't make the agent use the action. In an agent whose `migrations.charterMode`
+    is true, the default for agents created through `agents.create`, it runs only once a live
+    Charter lists it in `references.actionIds`, like any action.
     """
 
     if IS_PYDANTIC_V2:

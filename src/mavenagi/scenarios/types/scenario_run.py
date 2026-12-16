@@ -5,6 +5,7 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.entity_id import EntityId
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
@@ -122,6 +123,15 @@ class ScenarioRun(UniversalBaseModel):
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")] = pydantic.Field()
     """
     When the run was last updated.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who started the run. `mavenUserId` names the person when an app started it for someone
+    signed in to Maven, such as a person in Agent Designer; `actingAppId` names the app. Absent
+    when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:

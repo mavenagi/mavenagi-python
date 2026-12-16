@@ -101,7 +101,7 @@ class ScenarioResult(UniversalBaseModel):
     )
     """
     The suite the scenario ran in, which set up its conversation and whose app ran it.
-    Present only for a run started with `targets`. The suite may have been deleted since.
+    Missing on some older results. The suite may have been deleted since.
     """
 
     variant_id: typing_extensions.Annotated[typing.Optional[EntityId], FieldMetadata(alias="variantId")] = (
@@ -120,8 +120,8 @@ class ScenarioResult(UniversalBaseModel):
     when asking, and the users API reads it.
     
     Every result gets its own `SIMULATION` agent user when its scenario starts. That agent
-    user has one app user per entry in the suite's `userSetup`, with that entry's identifiers
-    and data, and this app user. A `userSetup` entry for the app running the scenario sets up
+    user has one app user per entry in the scenario's `userSetup`, or its suite's when the
+    scenario sets none, with that entry's identifiers and data, and this app user. A `userSetup` entry for the app running the scenario sets up
     this app user itself. Absent until the scenario starts.
     
     The app running the scenario can change only this app user, for example to add data,

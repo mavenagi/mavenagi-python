@@ -9,18 +9,23 @@ from .server_event_base import ServerEventBase
 
 class Error(ServerEventBase):
     """
-    Error occurred during conversation
+    An error during the conversation. An `error` does not end the call by itself: when the call cannot
+    go on, the server ends it and closes the connection.
     """
 
     type: typing.Literal["error"] = "error"
-    message: str
+    message: str = pydantic.Field()
+    """
+    A description for logs. Its text can change, so use `code`, not `message`, in your code.
+    """
+
     code: str = pydantic.Field()
     """
     One of:
     - `invalid_message`: the server could not parse a client message, or its `type` is unknown.
     - `invalid_configuration`: `outputFormat` differs from `inputFormat`.
     - `invalid_audio_format`: the format is not `PCM_8000` or `MULAW_8000`.
-    - `initialization_error`: the connection failed before the conversation started, including authentication and rate-limit failures.
+    - `initialization_error`: the connection failed before the conversation started, including authentication and rate-limit failures. When the server refused the connection (too many connections from one address, or a token that does not authenticate), it then closes the WebSocket with code `1008`.
     - `internal_error`: the voice model reported an error during the conversation.
     """
 

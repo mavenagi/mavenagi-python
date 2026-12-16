@@ -4,6 +4,11 @@
 
 from .directory_app_sort_field import DirectoryAppSortField
 from .directory_apps_search_request import DirectoryAppsSearchRequest
+from .directory_function import DirectoryFunction
+from .directory_function_summary import DirectoryFunctionSummary
+from .directory_functions_filter import DirectoryFunctionsFilter
+from .directory_functions_search_request import DirectoryFunctionsSearchRequest
+from .directory_functions_search_response import DirectoryFunctionsSearchResponse
 from .get_directory_app_setting_download_url_response import GetDirectoryAppSettingDownloadUrlResponse
 from .get_directory_app_setting_upload_url_response import GetDirectoryAppSettingUploadUrlResponse
 from .install_directory_app_request import InstallDirectoryAppRequest
@@ -11,6 +16,11 @@ from .install_directory_app_request import InstallDirectoryAppRequest
 __all__ = [
     "DirectoryAppSortField",
     "DirectoryAppsSearchRequest",
+    "DirectoryFunction",
+    "DirectoryFunctionSummary",
+    "DirectoryFunctionsFilter",
+    "DirectoryFunctionsSearchRequest",
+    "DirectoryFunctionsSearchResponse",
     "GetDirectoryAppSettingDownloadUrlResponse",
     "GetDirectoryAppSettingUploadUrlResponse",
     "InstallDirectoryAppRequest",

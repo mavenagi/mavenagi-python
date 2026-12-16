@@ -5,6 +5,11 @@
 from .types import (
     DirectoryAppSortField,
     DirectoryAppsSearchRequest,
+    DirectoryFunction,
+    DirectoryFunctionSummary,
+    DirectoryFunctionsFilter,
+    DirectoryFunctionsSearchRequest,
+    DirectoryFunctionsSearchResponse,
     GetDirectoryAppSettingDownloadUrlResponse,
     GetDirectoryAppSettingUploadUrlResponse,
     InstallDirectoryAppRequest,
@@ -13,6 +18,11 @@ from .types import (
 __all__ = [
     "DirectoryAppSortField",
     "DirectoryAppsSearchRequest",
+    "DirectoryFunction",
+    "DirectoryFunctionSummary",
+    "DirectoryFunctionsFilter",
+    "DirectoryFunctionsSearchRequest",
+    "DirectoryFunctionsSearchResponse",
     "GetDirectoryAppSettingDownloadUrlResponse",
     "GetDirectoryAppSettingUploadUrlResponse",
     "InstallDirectoryAppRequest",

@@ -15,9 +15,9 @@ class ConversationReady(ServerEventBase):
     """
 
     type: typing.Literal["conversation_ready"] = "conversation_ready"
-    session_id: typing_extensions.Annotated[str, FieldMetadata(alias="sessionId")] = pydantic.Field()
+    conversation_id: typing_extensions.Annotated[str, FieldMetadata(alias="conversationId")] = pydantic.Field()
     """
-    The conversation ID the server created for this connection.
+    The ID of the conversation this call belongs to. On a `connectVoice` call, it is the conversation you passed to `connectVoice`.
     """
 
     if IS_PYDANTIC_V2:

@@ -4,13 +4,20 @@ import typing
 
 import pydantic
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
+from .app_attribution import AppAttribution
 from .app_installed import AppInstalled
 from .base_app import BaseApp
 
 
-class MarketplaceApp(BaseApp):
+class MarketplaceApp(BaseApp, AppAttribution):
     """
-    A minimal app definition used when rendering the main app directory page
+    An app as the app directory's search lists it, with what its card shows. The directory's `get`
+    returns the rest: its full description, settings schema, instructions, links and preview URL.
+    """
+
+    description: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Never set. Call the app directory's `get` for the app's full description.
     """
 
     installed: AppInstalled = pydantic.Field()

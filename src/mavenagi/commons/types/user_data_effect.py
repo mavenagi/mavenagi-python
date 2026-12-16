@@ -3,24 +3,15 @@
 import typing
 
 import pydantic
-import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
-from ...core.serialization import FieldMetadata
 from .user_data_patch import UserDataPatch
 
 
 class UserDataEffect(UniversalBaseModel):
     data: typing.Optional[typing.Dict[str, UserDataPatch]] = pydantic.Field(default=None)
     """
-    Keys to set. Keys not named are left as they are.
-    """
-
-    remove_keys: typing_extensions.Annotated[typing.Optional[typing.List[str]], FieldMetadata(alias="removeKeys")] = (
-        pydantic.Field(default=None)
-    )
-    """
-    Keys to clear. Each is set to an empty string with `VISIBLE` visibility; there is no
-    delete. A key may not also appear in `data`.
+    Keys to set. Keys not named are left as they are. There is no delete; an empty string
+    blanks a key's value.
     """
 
     if IS_PYDANTIC_V2:

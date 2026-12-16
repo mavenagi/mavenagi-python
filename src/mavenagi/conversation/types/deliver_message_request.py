@@ -17,6 +17,9 @@ class DeliverMessageRequest_User(UniversalBaseModel):
     type: typing.Literal["user"] = "user"
     user_id: typing_extensions.Annotated[EntityIdWithoutAgent, FieldMetadata(alias="userId")]
     app_ids: typing_extensions.Annotated[typing.Optional[typing.List[str]], FieldMetadata(alias="appIds")] = None
+    open_conversation: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="openConversation")] = (
+        None
+    )
     message: typing.Optional[ConversationMessageRequest] = None
     content: typing.Optional[DeliverContent] = None
 

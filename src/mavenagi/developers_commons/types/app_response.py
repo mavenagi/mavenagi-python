@@ -5,13 +5,12 @@ from __future__ import annotations
 import typing
 
 import pydantic
-import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
-from ...core.serialization import FieldMetadata
 from .base_detail_app import BaseDetailApp
+from .owned_app_fields import OwnedAppFields
 
 
-class AppResponse(BaseDetailApp):
+class AppResponse(BaseDetailApp, OwnedAppFields):
     """
     An app your organization owns.
 
@@ -37,20 +36,8 @@ class AppResponse(BaseDetailApp):
         ],
         requested_permissions=["read:conversations"],
         install_count=0,
+        deployment_type="NONE",
     )
-    """
-
-    requested_permissions: typing_extensions.Annotated[
-        typing.List[str], FieldMetadata(alias="requestedPermissions")
-    ] = pydantic.Field()
-    """
-    The Maven API permissions the app gets: its Functions when they run, and an app with a hosted
-    deployment when it calls the API.
-    """
-
-    install_count: typing_extensions.Annotated[int, FieldMetadata(alias="installCount")] = pydantic.Field()
-    """
-    The number of agents the app is installed on.
     """
 
     if IS_PYDANTIC_V2:

@@ -5,6 +5,7 @@ import typing
 import pydantic
 import typing_extensions
 from ...commons.types.entity_id_base import EntityIdBase
+from ...commons.types.inbox_item_instruction_fix import InboxItemInstructionFix
 from ...commons.types.inbox_item_severity import InboxItemSeverity
 from ...commons.types.inbox_item_status import InboxItemStatus
 from ...commons.types.scoped_entity import ScopedEntity
@@ -100,6 +101,11 @@ class InboxItemCreateRequest(UniversalBaseModel):
     references: typing.Optional[typing.List[ScopedEntity]] = pydantic.Field(default=None)
     """
     An optional list of references to other entities that are related to this inbox item.
+    """
+
+    fixes: typing.Optional[typing.List[InboxItemInstructionFix]] = pydantic.Field(default=None)
+    """
+    The ways to fix the problem, as instructions for an LLM. The list replaces the item's current fixes; leaving it out removes them. At most 10 fixes, each with a `name` of at most 100 characters and `instructions` of at most 10,000.
     """
 
     if IS_PYDANTIC_V2:

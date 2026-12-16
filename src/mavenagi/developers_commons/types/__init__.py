@@ -3,12 +3,15 @@
 # isort: skip_file
 
 from .app import App
+from .app_attribution import AppAttribution
 from .app_capability import AppCapability
 from .app_category import AppCategory
 from .app_directory_details import AppDirectoryDetails
 from .app_directory_listing import AppDirectoryListing
 from .app_installed import AppInstalled
+from .app_profile import AppProfile
 from .app_response import AppResponse
+from .app_summary import AppSummary
 from .app_visibility import AppVisibility
 from .apps_filter import AppsFilter
 from .apps_response import AppsResponse
@@ -21,15 +24,19 @@ from .github_repository import GithubRepository
 from .link import Link
 from .marketplace_app import MarketplaceApp
 from .marketplace_app_detail import MarketplaceAppDetail
+from .owned_app_fields import OwnedAppFields
 
 __all__ = [
     "App",
+    "AppAttribution",
     "AppCapability",
     "AppCategory",
     "AppDirectoryDetails",
     "AppDirectoryListing",
     "AppInstalled",
+    "AppProfile",
     "AppResponse",
+    "AppSummary",
     "AppVisibility",
     "AppsFilter",
     "AppsResponse",
@@ -42,4 +49,5 @@ __all__ = [
     "Link",
     "MarketplaceApp",
     "MarketplaceAppDetail",
+    "OwnedAppFields",
 ]

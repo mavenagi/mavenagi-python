@@ -2,4 +2,6 @@
 
 import typing
 
-AttachmentNotSentToModelReason = typing.Union[typing.Literal["UNSUPPORTED_TYPE", "TOO_LARGE"], typing.Any]
+AttachmentNotSentToModelReason = typing.Union[
+    typing.Literal["UNSUPPORTED_TYPE", "TOO_LARGE", "TOTAL_SIZE_EXCEEDED"], typing.Any
+]

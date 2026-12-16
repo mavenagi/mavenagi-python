@@ -227,6 +227,7 @@ from .inbox_item_fix import InboxItemFix, InboxItemFix_AddDocument, InboxItemFix
 from .inbox_item_fix_add_document import InboxItemFixAddDocument
 from .inbox_item_fix_base import InboxItemFixBase
 from .inbox_item_fix_deactivate_document import InboxItemFixDeactivateDocument
+from .inbox_item_instruction_fix import InboxItemInstructionFix
 from .inbox_item_missing_knowledge import InboxItemMissingKnowledge
 from .inbox_item_severity import InboxItemSeverity
 from .inbox_item_status import InboxItemStatus
@@ -276,6 +277,7 @@ from .metadata_filter import (
 )
 from .metadata_filter_group import MetadataFilterGroup
 from .metadata_precondition import MetadataPrecondition
+from .mock_outcome import MockOutcome
 from .month import Month
 from .multiline_settings_schema_entry import MultilineSettingsSchemaEntry
 from .novel_system_event import NovelSystemEvent
@@ -300,6 +302,7 @@ from .os_type import OsType
 from .page import Page
 from .page_info import PageInfo
 from .pii_category import PiiCategory
+from .pii_redaction import PiiRedaction
 from .precondition import Precondition, Precondition_Conversation, Precondition_Group, Precondition_User
 from .precondition_base import PreconditionBase
 from .precondition_group import PreconditionGroup
@@ -399,6 +402,7 @@ from .user_event_name import UserEventName
 from .user_event_name_condition import UserEventNameCondition
 from .user_message import UserMessage
 from .user_message_base import UserMessageBase
+from .user_message_logic import UserMessageLogic
 from .user_message_response_state import UserMessageResponseState
 from .users_conversation_audience import UsersConversationAudience
 from .users_conversation_audience_response import UsersConversationAudienceResponse
@@ -622,6 +626,7 @@ __all__ = [
     "InboxItemFixDeactivateDocument",
     "InboxItemFix_AddDocument",
     "InboxItemFix_DeactivateDocument",
+    "InboxItemInstructionFix",
     "InboxItemMissingKnowledge",
     "InboxItemSeverity",
     "InboxItemStatus",
@@ -666,6 +671,7 @@ __all__ = [
     "MetadataFilter_Entry",
     "MetadataFilter_Group",
     "MetadataPrecondition",
+    "MockOutcome",
     "Month",
     "MultilineSettingsSchemaEntry",
     "NovelSystemEvent",
@@ -693,6 +699,7 @@ __all__ = [
     "Page",
     "PageInfo",
     "PiiCategory",
+    "PiiRedaction",
     "Precondition",
     "PreconditionBase",
     "PreconditionGroup",
@@ -799,6 +806,7 @@ __all__ = [
     "UserEventNameCondition",
     "UserMessage",
     "UserMessageBase",
+    "UserMessageLogic",
     "UserMessageResponseState",
     "UsersConversationAudience",
     "UsersConversationAudienceResponse",

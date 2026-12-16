@@ -17,6 +17,11 @@ from .types import (
     CreateAgentRequest,
     VersionedAgentSettings,
     VersionedEntityTypeOrSetting,
+    VoiceCallRecording,
+    VoiceSettings,
+    VoiceSettingsPatch,
+    VoiceSpeed,
+    VoiceStyle,
 )
 
 __all__ = [
@@ -34,4 +39,9 @@ __all__ = [
     "CreateAgentRequest",
     "VersionedAgentSettings",
     "VersionedEntityTypeOrSetting",
+    "VoiceCallRecording",
+    "VoiceSettings",
+    "VoiceSettingsPatch",
+    "VoiceSpeed",
+    "VoiceStyle",
 ]

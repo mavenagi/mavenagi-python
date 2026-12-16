@@ -16,6 +16,11 @@ from .agents_search_response import AgentsSearchResponse
 from .create_agent_request import CreateAgentRequest
 from .versioned_agent_settings import VersionedAgentSettings
 from .versioned_entity_type_or_setting import VersionedEntityTypeOrSetting
+from .voice_call_recording import VoiceCallRecording
+from .voice_settings import VoiceSettings
+from .voice_settings_patch import VoiceSettingsPatch
+from .voice_speed import VoiceSpeed
+from .voice_style import VoiceStyle
 
 __all__ = [
     "Agent",
@@ -32,4 +37,9 @@ __all__ = [
     "CreateAgentRequest",
     "VersionedAgentSettings",
     "VersionedEntityTypeOrSetting",
+    "VoiceCallRecording",
+    "VoiceSettings",
+    "VoiceSettingsPatch",
+    "VoiceSpeed",
+    "VoiceStyle",
 ]

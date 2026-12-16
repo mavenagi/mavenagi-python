@@ -211,6 +211,10 @@ class RawActionsClient:
             Function. To run new code in place of such a action, create a new action owned by your app
             and bind that. The Function itself can belong to any app.
 
+            Binding doesn't make the agent use the action. In an agent whose `migrations.charterMode`
+            is true, the default for agents created through `agents.create`, it runs only once a live
+            Charter lists it in `references.actionIds`, like any action.
+
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
 
@@ -476,7 +480,7 @@ class RawActionsClient:
             registered the action sets this value again on every install and update.
 
         instructions : typing.Optional[str]
-            The instructions given to the LLM when determining whether to execute the action.
+            The instructions given to the LLM when determining whether to execute the action. At most 4,096 characters.
 
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether the action is sent to the LLM as part of a conversation.
@@ -500,6 +504,10 @@ class RawActionsClient:
             install and update, which replaces what it set, so a action it owns can stop matching the
             Function. To run new code in place of such a action, create a new action owned by your app
             and bind that. The Function itself can belong to any app.
+
+            Binding doesn't make the agent use the action. In an agent whose `migrations.charterMode`
+            is true, the default for agents created through `agents.create`, it runs only once a live
+            Charter lists it in `references.actionIds`, like any action.
 
         user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
             The parameters the action collects. A bound action's parameters must match its
@@ -879,6 +887,10 @@ class AsyncRawActionsClient:
             Function. To run new code in place of such a action, create a new action owned by your app
             and bind that. The Function itself can belong to any app.
 
+            Binding doesn't make the agent use the action. In an agent whose `migrations.charterMode`
+            is true, the default for agents created through `agents.create`, it runs only once a live
+            Charter lists it in `references.actionIds`, like any action.
+
         button_name : typing.Optional[str]
             When user interaction is required, the name of the button that is shown to the end user to confirm execution of the action. Defaults to "Submit" if not supplied.
 
@@ -1144,7 +1156,7 @@ class AsyncRawActionsClient:
             registered the action sets this value again on every install and update.
 
         instructions : typing.Optional[str]
-            The instructions given to the LLM when determining whether to execute the action.
+            The instructions given to the LLM when determining whether to execute the action. At most 4,096 characters.
 
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether the action is sent to the LLM as part of a conversation.
@@ -1168,6 +1180,10 @@ class AsyncRawActionsClient:
             install and update, which replaces what it set, so a action it owns can stop matching the
             Function. To run new code in place of such a action, create a new action owned by your app
             and bind that. The Function itself can belong to any app.
+
+            Binding doesn't make the agent use the action. In an agent whose `migrations.charterMode`
+            is true, the default for agents created through `agents.create`, it runs only once a live
+            Charter lists it in `references.actionIds`, like any action.
 
         user_form_parameters : typing.Optional[typing.Sequence[ActionParameter]]
             The parameters the action collects. A bound action's parameters must match its

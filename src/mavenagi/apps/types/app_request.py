@@ -50,6 +50,11 @@ class AppRequest(AppDirectoryListing, AppDirectoryDetails):
     Display name shown in the app directory. At most 191 characters.
     """
 
+    description: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Full description shown on the app's detail page.
+    """
+
     requested_permissions: typing_extensions.Annotated[
         typing.Optional[typing.List[str]], FieldMetadata(alias="requestedPermissions")
     ] = pydantic.Field(default=None)
@@ -58,7 +63,8 @@ class AppRequest(AppDirectoryListing, AppDirectoryDetails):
     Defaults to none. You can request only permissions you hold yourself. A Function's token
     carries only the ones that act on one agent: `ask:agent`, `create:simulations`, `read:agents`,
     `edit:agents`, `read:organization`, and reading, editing and deleting conversations and
-    documents.
+    documents. The list is stored with each permission once, and a list too long for the app's
+    token is refused with a 400.
     """
 
     if IS_PYDANTIC_V2:

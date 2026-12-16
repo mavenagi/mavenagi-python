@@ -15,6 +15,7 @@ from .document_information import DocumentInformation
 from .entity_id import EntityId
 from .inbox_item_fix_add_document import InboxItemFixAddDocument
 from .inbox_item_fix_deactivate_document import InboxItemFixDeactivateDocument
+from .inbox_item_instruction_fix import InboxItemInstructionFix
 from .inbox_item_severity import InboxItemSeverity
 from .inbox_item_status import InboxItemStatus
 from .scoped_entity import ScopedEntity
@@ -26,7 +27,7 @@ class InboxItem_DuplicateDocuments(UniversalBaseModel):
     --------
     import datetime
 
-    from mavenagi.commons import EntityId, InboxItem_Custom
+    from mavenagi.commons import EntityId, InboxItem_Custom, InboxItemInstructionFix
 
     InboxItem_Custom(
         id=EntityId(
@@ -45,6 +46,12 @@ class InboxItem_DuplicateDocuments(UniversalBaseModel):
             "2025-02-01 00:00:00+00:00",
         ),
         metadata={"key": "value"},
+        fixes=[
+            InboxItemInstructionFix(
+                name="Clear the prompt text",
+                instructions='Ask the person whether to clear the unused prompt text on the agent. If they agree, call `agents.patch` with `"additionalPromptText": null`.',
+            )
+        ],
     )
     """
 
@@ -82,7 +89,7 @@ class InboxItem_MissingKnowledge(UniversalBaseModel):
     --------
     import datetime
 
-    from mavenagi.commons import EntityId, InboxItem_Custom
+    from mavenagi.commons import EntityId, InboxItem_Custom, InboxItemInstructionFix
 
     InboxItem_Custom(
         id=EntityId(
@@ -101,6 +108,12 @@ class InboxItem_MissingKnowledge(UniversalBaseModel):
             "2025-02-01 00:00:00+00:00",
         ),
         metadata={"key": "value"},
+        fixes=[
+            InboxItemInstructionFix(
+                name="Clear the prompt text",
+                instructions='Ask the person whether to clear the unused prompt text on the agent. If they agree, call `agents.patch` with `"additionalPromptText": null`.',
+            )
+        ],
     )
     """
 
@@ -132,7 +145,7 @@ class InboxItem_Custom(UniversalBaseModel):
     --------
     import datetime
 
-    from mavenagi.commons import EntityId, InboxItem_Custom
+    from mavenagi.commons import EntityId, InboxItem_Custom, InboxItemInstructionFix
 
     InboxItem_Custom(
         id=EntityId(
@@ -151,6 +164,12 @@ class InboxItem_Custom(UniversalBaseModel):
             "2025-02-01 00:00:00+00:00",
         ),
         metadata={"key": "value"},
+        fixes=[
+            InboxItemInstructionFix(
+                name="Clear the prompt text",
+                instructions='Ask the person whether to clear the unused prompt text on the agent. If they agree, call `agents.patch` with `"additionalPromptText": null`.',
+            )
+        ],
     )
     """
 
@@ -161,6 +180,7 @@ class InboxItem_Custom(UniversalBaseModel):
     external_url: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="externalUrl")] = None
     assignee: typing.Optional[ScopedEntity] = None
     references: typing.Optional[typing.List[ScopedEntity]] = None
+    fixes: typing.List[InboxItemInstructionFix]
     id: EntityId
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")]
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")]
@@ -183,7 +203,7 @@ class InboxItem_Custom(UniversalBaseModel):
 """
 import datetime
 
-from mavenagi.commons import EntityId, InboxItem_Custom
+from mavenagi.commons import EntityId, InboxItem_Custom, InboxItemInstructionFix
 
 InboxItem_Custom(
     id=EntityId(
@@ -202,6 +222,12 @@ InboxItem_Custom(
         "2025-02-01 00:00:00+00:00",
     ),
     metadata={"key": "value"},
+    fixes=[
+        InboxItemInstructionFix(
+            name="Clear the prompt text",
+            instructions='Ask the person whether to clear the unused prompt text on the agent. If they agree, call `agents.patch` with `"additionalPromptText": null`.',
+        )
+    ],
 )
 """
 InboxItem = typing.Union[InboxItem_DuplicateDocuments, InboxItem_MissingKnowledge, InboxItem_Custom]

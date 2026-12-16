@@ -427,6 +427,7 @@ class CapabilitiesClient:
         name: typing.Optional[str] = OMIT,
         description: typing.Optional[str] = OMIT,
         user_interaction_required: typing.Optional[bool] = OMIT,
+        function_ids: typing.Optional[typing.Sequence[EntityIdWithoutAgent]] = OMIT,
         sort_id: typing.Optional[CapabilitySortField] = OMIT,
         variant_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
         page: typing.Optional[int] = OMIT,
@@ -472,6 +473,12 @@ class CapabilitiesClient:
         user_interaction_required : typing.Optional[bool]
             Only return capabilities that do or do not require user interaction. Only Actions
             can require it, so filtering on true returns Actions alone.
+
+        function_ids : typing.Optional[typing.Sequence[EntityIdWithoutAgent]]
+            Only return capabilities bound to one of these Functions, at any version. Each ID
+            has `type` `FUNCTION` and names the Function by its `appId` and `referenceId`, as
+            a capability's `functionBinding.functionId` does. Only Actions, Triggers and
+            Conversation Kickoffs can be bound to a Function. At most 50.
 
         sort_id : typing.Optional[CapabilitySortField]
             The field to sort by. Defaults to when the capability was created.
@@ -521,6 +528,7 @@ class CapabilitiesClient:
             name=name,
             description=description,
             user_interaction_required=user_interaction_required,
+            function_ids=function_ids,
             sort_id=sort_id,
             variant_id=variant_id,
             page=page,
@@ -1092,6 +1100,7 @@ class AsyncCapabilitiesClient:
         name: typing.Optional[str] = OMIT,
         description: typing.Optional[str] = OMIT,
         user_interaction_required: typing.Optional[bool] = OMIT,
+        function_ids: typing.Optional[typing.Sequence[EntityIdWithoutAgent]] = OMIT,
         sort_id: typing.Optional[CapabilitySortField] = OMIT,
         variant_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
         page: typing.Optional[int] = OMIT,
@@ -1137,6 +1146,12 @@ class AsyncCapabilitiesClient:
         user_interaction_required : typing.Optional[bool]
             Only return capabilities that do or do not require user interaction. Only Actions
             can require it, so filtering on true returns Actions alone.
+
+        function_ids : typing.Optional[typing.Sequence[EntityIdWithoutAgent]]
+            Only return capabilities bound to one of these Functions, at any version. Each ID
+            has `type` `FUNCTION` and names the Function by its `appId` and `referenceId`, as
+            a capability's `functionBinding.functionId` does. Only Actions, Triggers and
+            Conversation Kickoffs can be bound to a Function. At most 50.
 
         sort_id : typing.Optional[CapabilitySortField]
             The field to sort by. Defaults to when the capability was created.
@@ -1194,6 +1209,7 @@ class AsyncCapabilitiesClient:
             name=name,
             description=description,
             user_interaction_required=user_interaction_required,
+            function_ids=function_ids,
             sort_id=sort_id,
             variant_id=variant_id,
             page=page,

@@ -37,9 +37,10 @@ class InstallDirectoryAppRequest(UniversalBaseModel):
     a `complexarray` each item's fields are. Sending an empty object installs an app with no
     required settings.
     
-    Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
-    no-op that keeps the stored value, so a settings object can be read, edited and written
-    back whole. See `MarketplaceAppDetail.settings` for what is redacted and how.
+    `get` returns each secret entry as a secret reference (a new one on every read), not the
+    secret. Sending a reference back unchanged here keeps the stored secret, so a settings
+    object can be read, edited and written back whole. See `MarketplaceAppDetail.settings` for
+    what each entry returns.
     
     The value's JSON type follows the entry's `type`:
     

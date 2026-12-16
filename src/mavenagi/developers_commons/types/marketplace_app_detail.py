@@ -42,15 +42,20 @@ class MarketplaceAppDetail(BaseDetailApp):
     - `oauth` entries return `accessToken` redacted, with `scopes` and `status` intact, so the
       connection still reads as connected without exposing the token.
     
-    Entries the app's schema marks as sensitive are redacted: `HIDDEN` becomes `********`, and
-    `PARTIALLY_VISIBLE` keeps only the last three characters (`sk-live-abc` returns as
-    `********abc`). Values of three characters or fewer are left alone. OAuth access tokens are
-    redacted whatever the schema says.
+    A `text`, `multiline` or `array` entry that the app's schema marks `HIDDEN` or
+    `PARTIALLY_VISIBLE` returns a secret reference in place of each value:
+    `<kid>:<nonce>:<mac>` for `HIDDEN`, and `<kid>:<nonce>:<mac>:<last 3 characters>` for
+    `PARTIALLY_VISIBLE` (`sk-live-abc` returns as `<kid>:<nonce>:<mac>:abc`). A reference is not
+    the secret and does not contain it. The nonce is new on every read, so the same secret
+    returns a different reference each time, and two equal secrets never look equal. A
+    reference that changes between reads does not show that the secret changed. An empty or
+    unset secret returns `""` (`[]` for an `array`). OAuth access tokens return `********`
+    whatever the schema says.
     
-    Redacted values are safe to send back. Install compares each incoming value against the
-    stored one and skips it when it is that value's redaction, so this object can be read,
-    edited and written back whole without stripping anything — an untouched credential keeps
-    its stored value rather than being overwritten with asterisks.
+    References and redacted values are safe to send back. Install keeps the stored secret for
+    each reference that matches it, so this object can be read, edited and written back whole.
+    A reference that matches no stored secret fails with a 400: the secret changed after the
+    read, or the reference came from another installation. Read the settings again and retry.
     """
 
     if IS_PYDANTIC_V2:

@@ -2,6 +2,6 @@
 
 # isort: skip_file
 
-from .types import AppPatchRequest, AppRequest, AppsSearchRequest, AppsSearchResponse
+from .types import AppLogoUploadUrlResponse, AppPatchRequest, AppRequest, AppsSearchRequest, AppsSearchResponse
 
-__all__ = ["AppPatchRequest", "AppRequest", "AppsSearchRequest", "AppsSearchResponse"]
+__all__ = ["AppLogoUploadUrlResponse", "AppPatchRequest", "AppRequest", "AppsSearchRequest", "AppsSearchResponse"]

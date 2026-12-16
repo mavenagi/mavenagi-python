@@ -15,6 +15,7 @@ from .agent_environment import AgentEnvironment
 from .agent_migrations import AgentMigrations
 from .agent_prompting import AgentPrompting
 from .agent_status import AgentStatus
+from .voice_settings import VoiceSettings
 
 
 class Agent(UniversalBaseModel):
@@ -73,9 +74,15 @@ class Agent(UniversalBaseModel):
         typing.Set[PiiCategory], FieldMetadata(alias="enabledPiiCategories")
     ] = pydantic.Field()
     """
-    The PII categories that are enabled for the agent. 
-    PII will be automatically redacted from all conversation message text. 
-    Attachments and form submissions are not affected. 
+    The PII categories that are enabled for the agent.
+    Each user message (`userMessageType` `USER`, `HUMAN_AGENT` or `EXTERNAL_SYSTEM`) and each
+    steering request is redacted before it is saved, and the original text is not kept. Bot responses,
+    bot suggestions and action results are not redacted, and neither are attachments and form
+    submissions.
+    
+    A category can also match a number that isn't personal data, such as an order or tracking
+    number. The saved message then shows asterisks in its place, and the agent can't use it.
+    To keep such numbers, remove the category with `patch`.
     
     Defaults to `AbaRoutingNumber`, `CreditCardNumber`, `IpAddress`, `PhoneNumber`, `SwiftCode`, 
     `UsBankAccountNumber`, `UsDriversLicenseNumber`, `UsIndividualTaxpayerIdentification`,
@@ -110,6 +117,11 @@ class Agent(UniversalBaseModel):
     The intelligent field whose value becomes each conversation's category.
     When set, its value replaces the category generated from `prompting.categoryGenerationPromptText`.
     An inactive field produces no values, so conversations get no category until it is activated.
+    """
+
+    voice: VoiceSettings = pydantic.Field()
+    """
+    How the agent sounds on voice calls. It applies to the whole agent and every agent variant.
     """
 
     if IS_PYDANTIC_V2:

@@ -20,6 +20,9 @@ from ..developers_commons.types.apps_filter import AppsFilter
 from ..developers_commons.types.apps_response import AppsResponse
 from ..developers_commons.types.marketplace_app_detail import MarketplaceAppDetail
 from .types.directory_app_sort_field import DirectoryAppSortField
+from .types.directory_function import DirectoryFunction
+from .types.directory_functions_filter import DirectoryFunctionsFilter
+from .types.directory_functions_search_response import DirectoryFunctionsSearchResponse
 from .types.get_directory_app_setting_download_url_response import GetDirectoryAppSettingDownloadUrlResponse
 from .types.get_directory_app_setting_upload_url_response import GetDirectoryAppSettingUploadUrlResponse
 
@@ -42,7 +45,10 @@ class RawAppDirectoryClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[AppsResponse]:
         """
-        Lists apps available to install on the agent, with filtering and pagination.
+        Lists apps available to install on the agent, with filtering and pagination. Each result is a
+        summary: `get` returns the app's full description, settings schema and instructions.
+
+        <Note>**Required permission:** `read:apps`</Note>
 
         Parameters
         ----------
@@ -153,6 +159,239 @@ class RawAppDirectoryClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def search_functions(
+        self,
+        *,
+        filter: typing.Optional[DirectoryFunctionsFilter] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[DirectoryFunctionsSearchResponse]:
+        """
+        Searches the Functions of the apps that `search` shows to the agent. Use it to find a
+        Function to bind an action to.
+
+        Each result is a Function that has a published version, in an ACTIVE state, in an app that
+        is not archived. Drafts, deleted Functions and INACTIVE Functions are not returned. Results
+        are newest first by default.
+
+        Only a Function whose `functionType` is `ACTION` can run an action. To return only those,
+        set `filter.functionTypes` to `[ACTION]`.
+
+        To bind an action to a result, the Function's app must be installed on the agent. If
+        `installed` is `NOT_INSTALLED`, install the app with `install` first. Then create an action
+        with `functionBinding.functionId` set to the result's `functionId` and
+        `functionBinding.versionId` set to its `publishedVersionId`. The action's parameters must
+        match the version's: read them, and the code, with `getFunction`.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        filter : typing.Optional[DirectoryFunctionsFilter]
+            Narrows the results. Omit to search every Function available to the agent.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[DirectoryFunctionsSearchResponse]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "v1/directory/functions/search",
+            method="POST",
+            json={
+                "filter": convert_and_respect_annotation_metadata(
+                    object_=filter, annotation=DirectoryFunctionsFilter, direction="write"
+                ),
+                "page": page,
+                "size": size,
+                "sortDesc": sort_desc,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    DirectoryFunctionsSearchResponse,
+                    parse_obj_as(
+                        type_=DirectoryFunctionsSearchResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    def get_function(
+        self, app_id: str, function_reference_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> HttpResponse[DirectoryFunction]:
+        """
+        Gets a Function of an app that `search` shows to the agent, with its published version, that
+        version's parameters and code included. Returns 404 for a Function that `searchFunctions`
+        does not return. Older versions and drafts are not returned.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The app that owns the Function (`functionId.appId`).
+
+        function_reference_id : str
+            The Function's reference ID (`functionId.referenceId`).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[DirectoryFunction]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            f"v1/directory/{jsonable_encoder(app_id)}/functions/{jsonable_encoder(function_reference_id)}",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    DirectoryFunction,
+                    parse_obj_as(
+                        type_=DirectoryFunction,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     def get(
         self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[MarketplaceAppDetail]:
@@ -161,6 +400,10 @@ class RawAppDirectoryClient:
 
         Before installing, read `installationInstructions` for what to gather and set up first, and
         `settingsSchema` for the settings `install` takes.
+
+        `settings` returns each `HIDDEN` or `PARTIALLY_VISIBLE` entry as a secret reference
+        (`<kid>:<nonce>:<mac>`), not the secret. The reference is new on every read, so a value that
+        differs between two reads does not mean that the secret changed or leaked.
 
         Installing is often not the last step. Once the app is installed:
 
@@ -325,9 +568,10 @@ class RawAppDirectoryClient:
             a `complexarray` each item's fields are. Sending an empty object installs an app with no
             required settings.
 
-            Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
-            no-op that keeps the stored value, so a settings object can be read, edited and written
-            back whole. See `MarketplaceAppDetail.settings` for what is redacted and how.
+            `get` returns each secret entry as a secret reference (a new one on every read), not the
+            secret. Sending a reference back unchanged here keeps the stored secret, so a settings
+            object can be read, edited and written back whole. See `MarketplaceAppDetail.settings` for
+            what each entry returns.
 
             The value's JSON type follows the entry's `type`:
 
@@ -636,8 +880,10 @@ class RawAppDirectoryClient:
         """
         Gets a presigned url for uploading a file app setting before installation.
         Upload the file by sending its bytes in an HTTP PUT to the returned url.
-        The file must be a PNG, JPEG or web font of at most 2 MB. Once uploaded, it is read back
-        as the key's value, including for a key that was cleared.
+        The file must be a PNG, JPEG, SVG or web font of at most 2 MB. Once uploaded, it is read back
+        as the key's value, including for a key that was cleared. That value, like the returned
+        download URL, serves the file as a download. An `<img>` element or a CSS `@font-face` rule
+        shows it, but a browser that opens the URL directly downloads the file and does not show it.
 
         `settingsKey` is the setting's full path in the app's settings schema. For an image inside a
         `section`, join the section's key and the image's key with a dot, such as `branding.logo`.
@@ -755,7 +1001,10 @@ class AsyncRawAppDirectoryClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[AppsResponse]:
         """
-        Lists apps available to install on the agent, with filtering and pagination.
+        Lists apps available to install on the agent, with filtering and pagination. Each result is a
+        summary: `get` returns the app's full description, settings schema and instructions.
+
+        <Note>**Required permission:** `read:apps`</Note>
 
         Parameters
         ----------
@@ -866,6 +1115,239 @@ class AsyncRawAppDirectoryClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    async def search_functions(
+        self,
+        *,
+        filter: typing.Optional[DirectoryFunctionsFilter] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[DirectoryFunctionsSearchResponse]:
+        """
+        Searches the Functions of the apps that `search` shows to the agent. Use it to find a
+        Function to bind an action to.
+
+        Each result is a Function that has a published version, in an ACTIVE state, in an app that
+        is not archived. Drafts, deleted Functions and INACTIVE Functions are not returned. Results
+        are newest first by default.
+
+        Only a Function whose `functionType` is `ACTION` can run an action. To return only those,
+        set `filter.functionTypes` to `[ACTION]`.
+
+        To bind an action to a result, the Function's app must be installed on the agent. If
+        `installed` is `NOT_INSTALLED`, install the app with `install` first. Then create an action
+        with `functionBinding.functionId` set to the result's `functionId` and
+        `functionBinding.versionId` set to its `publishedVersionId`. The action's parameters must
+        match the version's: read them, and the code, with `getFunction`.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        filter : typing.Optional[DirectoryFunctionsFilter]
+            Narrows the results. Omit to search every Function available to the agent.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[DirectoryFunctionsSearchResponse]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "v1/directory/functions/search",
+            method="POST",
+            json={
+                "filter": convert_and_respect_annotation_metadata(
+                    object_=filter, annotation=DirectoryFunctionsFilter, direction="write"
+                ),
+                "page": page,
+                "size": size,
+                "sortDesc": sort_desc,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    DirectoryFunctionsSearchResponse,
+                    parse_obj_as(
+                        type_=DirectoryFunctionsSearchResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
+    async def get_function(
+        self, app_id: str, function_reference_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> AsyncHttpResponse[DirectoryFunction]:
+        """
+        Gets a Function of an app that `search` shows to the agent, with its published version, that
+        version's parameters and code included. Returns 404 for a Function that `searchFunctions`
+        does not return. Older versions and drafts are not returned.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The app that owns the Function (`functionId.appId`).
+
+        function_reference_id : str
+            The Function's reference ID (`functionId.referenceId`).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[DirectoryFunction]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            f"v1/directory/{jsonable_encoder(app_id)}/functions/{jsonable_encoder(function_reference_id)}",
+            method="GET",
+            request_options=request_options,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    DirectoryFunction,
+                    parse_obj_as(
+                        type_=DirectoryFunction,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     async def get(
         self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[MarketplaceAppDetail]:
@@ -874,6 +1356,10 @@ class AsyncRawAppDirectoryClient:
 
         Before installing, read `installationInstructions` for what to gather and set up first, and
         `settingsSchema` for the settings `install` takes.
+
+        `settings` returns each `HIDDEN` or `PARTIALLY_VISIBLE` entry as a secret reference
+        (`<kid>:<nonce>:<mac>`), not the secret. The reference is new on every read, so a value that
+        differs between two reads does not mean that the secret changed or leaked.
 
         Installing is often not the last step. Once the app is installed:
 
@@ -1038,9 +1524,10 @@ class AsyncRawAppDirectoryClient:
             a `complexarray` each item's fields are. Sending an empty object installs an app with no
             required settings.
 
-            Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
-            no-op that keeps the stored value, so a settings object can be read, edited and written
-            back whole. See `MarketplaceAppDetail.settings` for what is redacted and how.
+            `get` returns each secret entry as a secret reference (a new one on every read), not the
+            secret. Sending a reference back unchanged here keeps the stored secret, so a settings
+            object can be read, edited and written back whole. See `MarketplaceAppDetail.settings` for
+            what each entry returns.
 
             The value's JSON type follows the entry's `type`:
 
@@ -1351,8 +1838,10 @@ class AsyncRawAppDirectoryClient:
         """
         Gets a presigned url for uploading a file app setting before installation.
         Upload the file by sending its bytes in an HTTP PUT to the returned url.
-        The file must be a PNG, JPEG or web font of at most 2 MB. Once uploaded, it is read back
-        as the key's value, including for a key that was cleared.
+        The file must be a PNG, JPEG, SVG or web font of at most 2 MB. Once uploaded, it is read back
+        as the key's value, including for a key that was cleared. That value, like the returned
+        download URL, serves the file as a download. An `<img>` element or a CSS `@font-face` rule
+        shows it, but a browser that opens the URL directly downloads the file and does not show it.
 
         `settingsKey` is the setting's full path in the app's settings schema. For an image inside a
         `section`, join the section's key and the image's key with a dot, such as `branding.logo`.

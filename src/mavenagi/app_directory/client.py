@@ -9,6 +9,9 @@ from ..developers_commons.types.apps_response import AppsResponse
 from ..developers_commons.types.marketplace_app_detail import MarketplaceAppDetail
 from .raw_client import AsyncRawAppDirectoryClient, RawAppDirectoryClient
 from .types.directory_app_sort_field import DirectoryAppSortField
+from .types.directory_function import DirectoryFunction
+from .types.directory_functions_filter import DirectoryFunctionsFilter
+from .types.directory_functions_search_response import DirectoryFunctionsSearchResponse
 from .types.get_directory_app_setting_download_url_response import GetDirectoryAppSettingDownloadUrlResponse
 from .types.get_directory_app_setting_upload_url_response import GetDirectoryAppSettingUploadUrlResponse
 
@@ -42,7 +45,10 @@ class AppDirectoryClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AppsResponse:
         """
-        Lists apps available to install on the agent, with filtering and pagination.
+        Lists apps available to install on the agent, with filtering and pagination. Each result is a
+        summary: `get` returns the app's full description, settings schema and instructions.
+
+        <Note>**Required permission:** `read:apps`</Note>
 
         Parameters
         ----------
@@ -86,12 +92,127 @@ class AppDirectoryClient:
         )
         return _response.data
 
+    def search_functions(
+        self,
+        *,
+        filter: typing.Optional[DirectoryFunctionsFilter] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> DirectoryFunctionsSearchResponse:
+        """
+        Searches the Functions of the apps that `search` shows to the agent. Use it to find a
+        Function to bind an action to.
+
+        Each result is a Function that has a published version, in an ACTIVE state, in an app that
+        is not archived. Drafts, deleted Functions and INACTIVE Functions are not returned. Results
+        are newest first by default.
+
+        Only a Function whose `functionType` is `ACTION` can run an action. To return only those,
+        set `filter.functionTypes` to `[ACTION]`.
+
+        To bind an action to a result, the Function's app must be installed on the agent. If
+        `installed` is `NOT_INSTALLED`, install the app with `install` first. Then create an action
+        with `functionBinding.functionId` set to the result's `functionId` and
+        `functionBinding.versionId` set to its `publishedVersionId`. The action's parameters must
+        match the version's: read them, and the code, with `getFunction`.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        filter : typing.Optional[DirectoryFunctionsFilter]
+            Narrows the results. Omit to search every Function available to the agent.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DirectoryFunctionsSearchResponse
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.app_directory.search_functions()
+        """
+        _response = self._raw_client.search_functions(
+            filter=filter, page=page, size=size, sort_desc=sort_desc, request_options=request_options
+        )
+        return _response.data
+
+    def get_function(
+        self, app_id: str, function_reference_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> DirectoryFunction:
+        """
+        Gets a Function of an app that `search` shows to the agent, with its published version, that
+        version's parameters and code included. Returns 404 for a Function that `searchFunctions`
+        does not return. Older versions and drafts are not returned.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The app that owns the Function (`functionId.appId`).
+
+        function_reference_id : str
+            The Function's reference ID (`functionId.referenceId`).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DirectoryFunction
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.app_directory.get_function(
+            app_id="appId",
+            function_reference_id="functionReferenceId",
+        )
+        """
+        _response = self._raw_client.get_function(app_id, function_reference_id, request_options=request_options)
+        return _response.data
+
     def get(self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None) -> MarketplaceAppDetail:
         """
         Gets an app and its installation status for the agent.
 
         Before installing, read `installationInstructions` for what to gather and set up first, and
         `settingsSchema` for the settings `install` takes.
+
+        `settings` returns each `HIDDEN` or `PARTIALLY_VISIBLE` entry as a secret reference
+        (`<kid>:<nonce>:<mac>`), not the secret. The reference is new on every read, so a value that
+        differs between two reads does not mean that the secret changed or leaked.
 
         Installing is often not the last step. Once the app is installed:
 
@@ -199,9 +320,10 @@ class AppDirectoryClient:
             a `complexarray` each item's fields are. Sending an empty object installs an app with no
             required settings.
 
-            Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
-            no-op that keeps the stored value, so a settings object can be read, edited and written
-            back whole. See `MarketplaceAppDetail.settings` for what is redacted and how.
+            `get` returns each secret entry as a secret reference (a new one on every read), not the
+            secret. Sending a reference back unchanged here keeps the stored secret, so a settings
+            object can be read, edited and written back whole. See `MarketplaceAppDetail.settings` for
+            what each entry returns.
 
             The value's JSON type follows the entry's `type`:
 
@@ -344,8 +466,10 @@ class AppDirectoryClient:
         """
         Gets a presigned url for uploading a file app setting before installation.
         Upload the file by sending its bytes in an HTTP PUT to the returned url.
-        The file must be a PNG, JPEG or web font of at most 2 MB. Once uploaded, it is read back
-        as the key's value, including for a key that was cleared.
+        The file must be a PNG, JPEG, SVG or web font of at most 2 MB. Once uploaded, it is read back
+        as the key's value, including for a key that was cleared. That value, like the returned
+        download URL, serves the file as a download. An `<img>` element or a CSS `@font-face` rule
+        shows it, but a browser that opens the URL directly downloads the file and does not show it.
 
         `settingsKey` is the setting's full path in the app's settings schema. For an image inside a
         `section`, join the section's key and the image's key with a dot, such as `branding.logo`.
@@ -421,7 +545,10 @@ class AsyncAppDirectoryClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AppsResponse:
         """
-        Lists apps available to install on the agent, with filtering and pagination.
+        Lists apps available to install on the agent, with filtering and pagination. Each result is a
+        summary: `get` returns the app's full description, settings schema and instructions.
+
+        <Note>**Required permission:** `read:apps`</Note>
 
         Parameters
         ----------
@@ -473,6 +600,133 @@ class AsyncAppDirectoryClient:
         )
         return _response.data
 
+    async def search_functions(
+        self,
+        *,
+        filter: typing.Optional[DirectoryFunctionsFilter] = OMIT,
+        page: typing.Optional[int] = OMIT,
+        size: typing.Optional[int] = OMIT,
+        sort_desc: typing.Optional[bool] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> DirectoryFunctionsSearchResponse:
+        """
+        Searches the Functions of the apps that `search` shows to the agent. Use it to find a
+        Function to bind an action to.
+
+        Each result is a Function that has a published version, in an ACTIVE state, in an app that
+        is not archived. Drafts, deleted Functions and INACTIVE Functions are not returned. Results
+        are newest first by default.
+
+        Only a Function whose `functionType` is `ACTION` can run an action. To return only those,
+        set `filter.functionTypes` to `[ACTION]`.
+
+        To bind an action to a result, the Function's app must be installed on the agent. If
+        `installed` is `NOT_INSTALLED`, install the app with `install` first. Then create an action
+        with `functionBinding.functionId` set to the result's `functionId` and
+        `functionBinding.versionId` set to its `publishedVersionId`. The action's parameters must
+        match the version's: read them, and the code, with `getFunction`.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        filter : typing.Optional[DirectoryFunctionsFilter]
+            Narrows the results. Omit to search every Function available to the agent.
+
+        page : typing.Optional[int]
+            Page number to return, defaults to 0
+
+        size : typing.Optional[int]
+            The size of the page to return, defaults to 20. Max 1000.
+
+        sort_desc : typing.Optional[bool]
+            Whether to sort descending, defaults to true
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DirectoryFunctionsSearchResponse
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.app_directory.search_functions()
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.search_functions(
+            filter=filter, page=page, size=size, sort_desc=sort_desc, request_options=request_options
+        )
+        return _response.data
+
+    async def get_function(
+        self, app_id: str, function_reference_id: str, *, request_options: typing.Optional[RequestOptions] = None
+    ) -> DirectoryFunction:
+        """
+        Gets a Function of an app that `search` shows to the agent, with its published version, that
+        version's parameters and code included. Returns 404 for a Function that `searchFunctions`
+        does not return. Older versions and drafts are not returned.
+
+        <Note>**Required permission:** `read:apps`</Note>
+
+        Parameters
+        ----------
+        app_id : str
+            The app that owns the Function (`functionId.appId`).
+
+        function_reference_id : str
+            The Function's reference ID (`functionId.referenceId`).
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        DirectoryFunction
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.app_directory.get_function(
+                app_id="appId",
+                function_reference_id="functionReferenceId",
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.get_function(app_id, function_reference_id, request_options=request_options)
+        return _response.data
+
     async def get(
         self, app_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> MarketplaceAppDetail:
@@ -481,6 +735,10 @@ class AsyncAppDirectoryClient:
 
         Before installing, read `installationInstructions` for what to gather and set up first, and
         `settingsSchema` for the settings `install` takes.
+
+        `settings` returns each `HIDDEN` or `PARTIALLY_VISIBLE` entry as a secret reference
+        (`<kid>:<nonce>:<mac>`), not the secret. The reference is new on every read, so a value that
+        differs between two reads does not mean that the secret changed or leaked.
 
         Installing is often not the last step. Once the app is installed:
 
@@ -596,9 +854,10 @@ class AsyncAppDirectoryClient:
             a `complexarray` each item's fields are. Sending an empty object installs an app with no
             required settings.
 
-            Sensitive entries are returned redacted by `get`, and sending one back unchanged here is a
-            no-op that keeps the stored value, so a settings object can be read, edited and written
-            back whole. See `MarketplaceAppDetail.settings` for what is redacted and how.
+            `get` returns each secret entry as a secret reference (a new one on every read), not the
+            secret. Sending a reference back unchanged here keeps the stored secret, so a settings
+            object can be read, edited and written back whole. See `MarketplaceAppDetail.settings` for
+            what each entry returns.
 
             The value's JSON type follows the entry's `type`:
 
@@ -767,8 +1026,10 @@ class AsyncAppDirectoryClient:
         """
         Gets a presigned url for uploading a file app setting before installation.
         Upload the file by sending its bytes in an HTTP PUT to the returned url.
-        The file must be a PNG, JPEG or web font of at most 2 MB. Once uploaded, it is read back
-        as the key's value, including for a key that was cleared.
+        The file must be a PNG, JPEG, SVG or web font of at most 2 MB. Once uploaded, it is read back
+        as the key's value, including for a key that was cleared. That value, like the returned
+        download URL, serves the file as a download. An `<img>` element or a CSS `@font-face` rule
+        shows it, but a browser that opens the URL directly downloads the file and does not show it.
 
         `settingsKey` is the setting's full path in the app's settings schema. For an image inside a
         `section`, join the section's key and the image's key with a dot, such as `branding.logo`.

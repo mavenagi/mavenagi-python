@@ -159,6 +159,8 @@ class ScenariosClient:
         behavior: typing.Optional[str] = OMIT,
         expected_outcome: typing.Optional[str] = OMIT,
         data: typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]] = OMIT,
+        conversation_setup: typing.Optional[ScenarioConversationSetup] = OMIT,
+        user_setup: typing.Optional[typing.Sequence[ScenarioAppUserSetup]] = OMIT,
         suite_ids: typing.Optional[typing.Sequence[EntityIdWithoutAgent]] = OMIT,
         status: typing.Optional[ScenarioStatus] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -188,11 +190,31 @@ class ScenariosClient:
             Set to null to clear it. On a scenario owned by `agent-designer` whose `data` has
             `questions`, it is copied from them, and setting it returns 400.
 
+            The app that runs the suite decides how it uses `behavior`. In a suite with
+            `appId` `magi`, a simulated user reads it and writes each user message. The
+            simulated user sees only `behavior` and the conversation, not `expectedOutcome`
+            or the actions the agent ran. It sends at most 10 messages, and it stops when
+            its goal is met or the agent can't help further. It fills in and submits forms
+            the agent shows, unless `behavior` says not to, but it can't sign in. Write who
+            the user is, what they want, and how they react, such as "Ask for a $500 refund
+            on order 1234, and push back once if refused."
+
         expected_outcome : typing.Optional[str]
             What the conversation should achieve, which the scenario's result is judged
             against, at most 65,536 characters. Set to null to clear it. On a scenario owned
             by `agent-designer` whose `data` has `questions`, it is copied from them, and
             setting it returns 400.
+
+            The app that runs the suite decides how it judges the result. In a suite with
+            `appId` `magi`, a model reads `behavior`, `expectedOutcome` and the conversation,
+            with each action the agent ran, its parameters, and its result or error. It
+            gives one pass or fail with a short reason. Wording and tone don't count;
+            missing, wrong or contradicting facts and actions do. It can check that an
+            action ran or didn't run, and what the action returned. It can't see which
+            charters matched, intelligent field values, conversation metadata, or the
+            connected system itself, so write what the agent must say, ask, confirm or
+            refuse, and which actions must or must not run. Without `expectedOutcome`, the
+            result passes when the agent handled the user well.
 
         data : typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]]
             The owning app's setup for the scenario, at most 64 KB as JSON. Replaces the
@@ -203,6 +225,24 @@ class ScenariosClient:
             `expectedOutcome` can't be given `questions`; either returns 400.
             Every app that can read the agent can read `data`, so don't store credentials,
             tokens or other secrets in it.
+
+        conversation_setup : typing.Optional[ScenarioConversationSetup]
+            The conversation setup this scenario runs with in place of its suite's, at most
+            64 KB as JSON with at most 16 metadata keys. When set, it replaces the suite's
+            `conversationSetup` whole for this scenario; it is not merged with it. Replaces
+            the stored value outright. Set to null or `{}` to clear it, and the scenario runs
+            with its suite's again.
+
+            Because it replaces the suite's setup whole, the suite's `actionMocks` and
+            `defaultActionBehavior` don't apply. Without them here, each action the agent
+            runs calls its app, which may change real systems, such as issuing a refund.
+            Repeat the mocks this scenario needs.
+
+        user_setup : typing.Optional[typing.Sequence[ScenarioAppUserSetup]]
+            The user setup this scenario runs with in place of its suite's, at most one user
+            per app and at most 64 KB as JSON. When set, it replaces the suite's `userSetup`
+            whole for this scenario; it is not merged with it. Replaces the stored value
+            outright. Set to null to clear it, and the scenario runs with its suite's again.
 
         suite_ids : typing.Optional[typing.Sequence[EntityIdWithoutAgent]]
             The suites this scenario is in, replacing its current ones. Each must already
@@ -256,6 +296,8 @@ class ScenariosClient:
             behavior=behavior,
             expected_outcome=expected_outcome,
             data=data,
+            conversation_setup=conversation_setup,
+            user_setup=user_setup,
             suite_ids=suite_ids,
             status=status,
             request_options=request_options,
@@ -398,7 +440,9 @@ class ScenariosClient:
 
         Only the name is set here; use patch to change the description, setup, data or status. A
         new suite starts `ACTIVE` with no description, no setup and empty data, and renaming an
-        existing suite keeps everything else.
+        existing suite keeps everything else. The setup is `conversationSetup`
+        (`ScenarioConversationSetup`: tags, metadata, response config, charter evaluation,
+        `actionMocks` and `defaultActionBehavior`) and `userSetup`.
 
         Recreating a deleted suite creates a new suite under the same reference ID: `ACTIVE`,
         with no description, no setup, empty data, and no scenarios.
@@ -486,10 +530,16 @@ class ScenariosClient:
             JSON with at most 16 metadata keys. Replaces the stored setup outright; this is
             not a merge. Set to null to clear it.
 
+            Without `actionMocks` or `defaultActionBehavior`, each action the agent runs
+            calls its app, which may change real systems, such as issuing a refund. To stop
+            that, give each action that writes an `actionMocks` entry with a
+            `fixedResponse`, or set `defaultActionBehavior` to a `fixedResponse`.
+
         user_setup : typing.Optional[typing.Sequence[ScenarioAppUserSetup]]
             The app users each conversation's user starts with, at most one per app and at
             most 64 KB as JSON. Replaces the stored list outright; this is not a merge. Set
-            to null to clear it.
+            to null to clear it. A scenario that sets its own `userSetup` runs with that
+            instead.
 
         data : typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]]
             The owning app's settings for the suite, at most 64 KB as JSON. Replaces the
@@ -740,7 +790,9 @@ class ScenariosClient:
         completes; repeating the start of a run that already exists still returns it.
 
         A run's conversations call each action's app as usual, unless the suite's setup mocks the
-        action.
+        action. That app may change real systems, so mock each action that writes, or set the
+        suite's `defaultActionBehavior` to a `fixedResponse` (see `conversationSetup` on
+        patchSuite).
 
         `targets` names suites to run in: the run gets one result per scenario and suite. A target
         with no `scenarioIds` runs the suite's `ACTIVE` scenarios. A scenario named in
@@ -1099,8 +1151,8 @@ class ScenariosClient:
         `TIMED_OUT` are set only by Maven.
 
         Only the app that owns the result's suite can report on it, and others get a 403. Maven
-        runs the results in an `agent-designer` suite, and a result in no suite comes from a run of
-        `ids`, so no app can report on either.
+        runs the results in an `agent-designer` suite, and an older result may be in no suite, so
+        no app can report on either.
 
         A result that already has an outcome, such as one that timed out or whose run was
         cancelled, is returned unchanged, so a repeated report is harmless.
@@ -1310,6 +1362,8 @@ class AsyncScenariosClient:
         behavior: typing.Optional[str] = OMIT,
         expected_outcome: typing.Optional[str] = OMIT,
         data: typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]] = OMIT,
+        conversation_setup: typing.Optional[ScenarioConversationSetup] = OMIT,
+        user_setup: typing.Optional[typing.Sequence[ScenarioAppUserSetup]] = OMIT,
         suite_ids: typing.Optional[typing.Sequence[EntityIdWithoutAgent]] = OMIT,
         status: typing.Optional[ScenarioStatus] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -1339,11 +1393,31 @@ class AsyncScenariosClient:
             Set to null to clear it. On a scenario owned by `agent-designer` whose `data` has
             `questions`, it is copied from them, and setting it returns 400.
 
+            The app that runs the suite decides how it uses `behavior`. In a suite with
+            `appId` `magi`, a simulated user reads it and writes each user message. The
+            simulated user sees only `behavior` and the conversation, not `expectedOutcome`
+            or the actions the agent ran. It sends at most 10 messages, and it stops when
+            its goal is met or the agent can't help further. It fills in and submits forms
+            the agent shows, unless `behavior` says not to, but it can't sign in. Write who
+            the user is, what they want, and how they react, such as "Ask for a $500 refund
+            on order 1234, and push back once if refused."
+
         expected_outcome : typing.Optional[str]
             What the conversation should achieve, which the scenario's result is judged
             against, at most 65,536 characters. Set to null to clear it. On a scenario owned
             by `agent-designer` whose `data` has `questions`, it is copied from them, and
             setting it returns 400.
+
+            The app that runs the suite decides how it judges the result. In a suite with
+            `appId` `magi`, a model reads `behavior`, `expectedOutcome` and the conversation,
+            with each action the agent ran, its parameters, and its result or error. It
+            gives one pass or fail with a short reason. Wording and tone don't count;
+            missing, wrong or contradicting facts and actions do. It can check that an
+            action ran or didn't run, and what the action returned. It can't see which
+            charters matched, intelligent field values, conversation metadata, or the
+            connected system itself, so write what the agent must say, ask, confirm or
+            refuse, and which actions must or must not run. Without `expectedOutcome`, the
+            result passes when the agent handled the user well.
 
         data : typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]]
             The owning app's setup for the scenario, at most 64 KB as JSON. Replaces the
@@ -1354,6 +1428,24 @@ class AsyncScenariosClient:
             `expectedOutcome` can't be given `questions`; either returns 400.
             Every app that can read the agent can read `data`, so don't store credentials,
             tokens or other secrets in it.
+
+        conversation_setup : typing.Optional[ScenarioConversationSetup]
+            The conversation setup this scenario runs with in place of its suite's, at most
+            64 KB as JSON with at most 16 metadata keys. When set, it replaces the suite's
+            `conversationSetup` whole for this scenario; it is not merged with it. Replaces
+            the stored value outright. Set to null or `{}` to clear it, and the scenario runs
+            with its suite's again.
+
+            Because it replaces the suite's setup whole, the suite's `actionMocks` and
+            `defaultActionBehavior` don't apply. Without them here, each action the agent
+            runs calls its app, which may change real systems, such as issuing a refund.
+            Repeat the mocks this scenario needs.
+
+        user_setup : typing.Optional[typing.Sequence[ScenarioAppUserSetup]]
+            The user setup this scenario runs with in place of its suite's, at most one user
+            per app and at most 64 KB as JSON. When set, it replaces the suite's `userSetup`
+            whole for this scenario; it is not merged with it. Replaces the stored value
+            outright. Set to null to clear it, and the scenario runs with its suite's again.
 
         suite_ids : typing.Optional[typing.Sequence[EntityIdWithoutAgent]]
             The suites this scenario is in, replacing its current ones. Each must already
@@ -1415,6 +1507,8 @@ class AsyncScenariosClient:
             behavior=behavior,
             expected_outcome=expected_outcome,
             data=data,
+            conversation_setup=conversation_setup,
+            user_setup=user_setup,
             suite_ids=suite_ids,
             status=status,
             request_options=request_options,
@@ -1573,7 +1667,9 @@ class AsyncScenariosClient:
 
         Only the name is set here; use patch to change the description, setup, data or status. A
         new suite starts `ACTIVE` with no description, no setup and empty data, and renaming an
-        existing suite keeps everything else.
+        existing suite keeps everything else. The setup is `conversationSetup`
+        (`ScenarioConversationSetup`: tags, metadata, response config, charter evaluation,
+        `actionMocks` and `defaultActionBehavior`) and `userSetup`.
 
         Recreating a deleted suite creates a new suite under the same reference ID: `ACTIVE`,
         with no description, no setup, empty data, and no scenarios.
@@ -1669,10 +1765,16 @@ class AsyncScenariosClient:
             JSON with at most 16 metadata keys. Replaces the stored setup outright; this is
             not a merge. Set to null to clear it.
 
+            Without `actionMocks` or `defaultActionBehavior`, each action the agent runs
+            calls its app, which may change real systems, such as issuing a refund. To stop
+            that, give each action that writes an `actionMocks` entry with a
+            `fixedResponse`, or set `defaultActionBehavior` to a `fixedResponse`.
+
         user_setup : typing.Optional[typing.Sequence[ScenarioAppUserSetup]]
             The app users each conversation's user starts with, at most one per app and at
             most 64 KB as JSON. Replaces the stored list outright; this is not a merge. Set
-            to null to clear it.
+            to null to clear it. A scenario that sets its own `userSetup` runs with that
+            instead.
 
         data : typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]]
             The owning app's settings for the suite, at most 64 KB as JSON. Replaces the
@@ -1957,7 +2059,9 @@ class AsyncScenariosClient:
         completes; repeating the start of a run that already exists still returns it.
 
         A run's conversations call each action's app as usual, unless the suite's setup mocks the
-        action.
+        action. That app may change real systems, so mock each action that writes, or set the
+        suite's `defaultActionBehavior` to a `fixedResponse` (see `conversationSetup` on
+        patchSuite).
 
         `targets` names suites to run in: the run gets one result per scenario and suite. A target
         with no `scenarioIds` runs the suite's `ACTIVE` scenarios. A scenario named in
@@ -2366,8 +2470,8 @@ class AsyncScenariosClient:
         `TIMED_OUT` are set only by Maven.
 
         Only the app that owns the result's suite can report on it, and others get a 403. Maven
-        runs the results in an `agent-designer` suite, and a result in no suite comes from a run of
-        `ids`, so no app can report on either.
+        runs the results in an `agent-designer` suite, and an older result may be in no suite, so
+        no app can report on either.
 
         A result that already has an outcome, such as one that timed out or whose run was
         cancelled, is returned unchanged, so a repeated report is harmless.

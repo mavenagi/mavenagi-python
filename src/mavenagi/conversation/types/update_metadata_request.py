@@ -24,7 +24,7 @@ class UpdateMetadataRequest(UniversalBaseModel):
         default=None
     )
     """
-    The App ID of the conversation to modify metadata for. If not provided the ID of the calling app will be used.
+    The App ID of the conversation to modify metadata for. If not provided the ID of the calling app will be used. It only finds the conversation; the values are always saved under the calling app.
     """
 
     values: typing.Dict[str, str] = pydantic.Field()

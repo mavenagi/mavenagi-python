@@ -12,6 +12,7 @@ from ..commons.types.entity_id_base import EntityIdBase
 from ..commons.types.error_message import ErrorMessage
 from ..commons.types.inbox_item import InboxItem
 from ..commons.types.inbox_item_fix import InboxItemFix
+from ..commons.types.inbox_item_instruction_fix import InboxItemInstructionFix
 from ..commons.types.inbox_item_severity import InboxItemSeverity
 from ..commons.types.inbox_item_status import InboxItemStatus
 from ..commons.types.scoped_entity import ScopedEntity
@@ -173,6 +174,7 @@ class RawInboxClient:
         external_url: typing.Optional[str] = OMIT,
         assignee: typing.Optional[ScopedEntity] = OMIT,
         references: typing.Optional[typing.Sequence[ScopedEntity]] = OMIT,
+        fixes: typing.Optional[typing.Sequence[InboxItemInstructionFix]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[InboxItem]:
         """
@@ -214,6 +216,9 @@ class RawInboxClient:
         references : typing.Optional[typing.Sequence[ScopedEntity]]
             An optional list of references to other entities that are related to this inbox item.
 
+        fixes : typing.Optional[typing.Sequence[InboxItemInstructionFix]]
+            The ways to fix the problem, as instructions for an LLM. The list replaces the item's current fixes; leaving it out removes them. At most 10 fixes, each with a `name` of at most 100 characters and `instructions` of at most 10,000.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -239,6 +244,9 @@ class RawInboxClient:
                 ),
                 "references": convert_and_respect_annotation_metadata(
                     object_=references, annotation=typing.Sequence[ScopedEntity], direction="write"
+                ),
+                "fixes": convert_and_respect_annotation_metadata(
+                    object_=fixes, annotation=typing.Sequence[InboxItemInstructionFix], direction="write"
                 ),
             },
             request_options=request_options,
@@ -329,6 +337,8 @@ class RawInboxClient:
 
         The `appId` field can be provided to update a inbox item owned by a different app.
         All other fields will overwrite the existing value on the inbox item only if provided.
+
+        When the person finishes one of a custom item's `fixes`, set `status` to `USER_RESOLVED`.
 
         <Note>**Required permission:** `edit:agents`. Patching a Duplicate Documents item also needs `read:documents`.</Note>
 
@@ -1107,6 +1117,7 @@ class AsyncRawInboxClient:
         external_url: typing.Optional[str] = OMIT,
         assignee: typing.Optional[ScopedEntity] = OMIT,
         references: typing.Optional[typing.Sequence[ScopedEntity]] = OMIT,
+        fixes: typing.Optional[typing.Sequence[InboxItemInstructionFix]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[InboxItem]:
         """
@@ -1148,6 +1159,9 @@ class AsyncRawInboxClient:
         references : typing.Optional[typing.Sequence[ScopedEntity]]
             An optional list of references to other entities that are related to this inbox item.
 
+        fixes : typing.Optional[typing.Sequence[InboxItemInstructionFix]]
+            The ways to fix the problem, as instructions for an LLM. The list replaces the item's current fixes; leaving it out removes them. At most 10 fixes, each with a `name` of at most 100 characters and `instructions` of at most 10,000.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -1173,6 +1187,9 @@ class AsyncRawInboxClient:
                 ),
                 "references": convert_and_respect_annotation_metadata(
                     object_=references, annotation=typing.Sequence[ScopedEntity], direction="write"
+                ),
+                "fixes": convert_and_respect_annotation_metadata(
+                    object_=fixes, annotation=typing.Sequence[InboxItemInstructionFix], direction="write"
                 ),
             },
             request_options=request_options,
@@ -1263,6 +1280,8 @@ class AsyncRawInboxClient:
 
         The `appId` field can be provided to update a inbox item owned by a different app.
         All other fields will overwrite the existing value on the inbox item only if provided.
+
+        When the person finishes one of a custom item's `fixes`, set `status` to `USER_RESOLVED`.
 
         <Note>**Required permission:** `edit:agents`. Patching a Duplicate Documents item also needs `read:documents`.</Note>
 

@@ -18,6 +18,7 @@ from .bot_logic_intelligent_field_detail import BotLogicIntelligentFieldDetail
 from .bot_logic_knowledge_detail import BotLogicKnowledgeDetail
 from .entity_id import EntityId
 from .entity_id_without_agent import EntityIdWithoutAgent
+from .mock_outcome import MockOutcome
 from .safety_check_report import SafetyCheckReport
 
 
@@ -69,6 +70,7 @@ class BotLogicItem_Form(UniversalBaseModel):
     data: typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]] = None
     started_at: typing_extensions.Annotated[typing.Optional[dt.datetime], FieldMetadata(alias="startedAt")] = None
     duration_ms: typing_extensions.Annotated[typing.Optional[int], FieldMetadata(alias="durationMs")] = None
+    mock_outcome: typing_extensions.Annotated[typing.Optional[MockOutcome], FieldMetadata(alias="mockOutcome")] = None
     action_id: typing_extensions.Annotated[EntityIdWithoutAgent, FieldMetadata(alias="actionId")]
     action_name: typing_extensions.Annotated[str, FieldMetadata(alias="actionName")]
 

@@ -39,6 +39,27 @@ class DeliverUserMessageRequest(DeliverMessageBase):
     are, so the most recent one may be missed. Close conversations that no longer take messages.
     """
 
+    open_conversation: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="openConversation")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    When no conversation qualifies, ask the apps in `appIds` to open a new conversation with the user, and
+    deliver to the first one opened. Requires `appIds`, with at most 5 apps. Defaults to `false`, which
+    delivers nothing and returns `FAILED` when no conversation qualifies.
+    
+    Apps are asked in the order given, through their `handleMessage` hook. Each app decides whether it
+    can reach the user, for example whether it has the user's email address. An app that opens none, or
+    opens one that is closed, lacks the `ASYNC` capability or, for an `ask`, has `llmEnabled` set to
+    false, is skipped, and the next app is asked. When no app opens one, `status` is `FAILED`. An app that
+    gives no answer, for example one that times out, asks no further app: `status` is `FAILED`, and the app
+    may still have opened a conversation.
+    
+    Each app is sent the message's `conversationMessageId`, so that it opens at most one conversation for
+    a message. To retry a delivery, send the same `conversationMessageId`: the app returns the
+    conversation it already opened. A later delivery to the user finds that conversation, as long as the
+    app lists the user in the conversation's `users` audience.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

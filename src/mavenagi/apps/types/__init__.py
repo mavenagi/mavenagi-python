@@ -2,9 +2,10 @@
 
 # isort: skip_file
 
+from .app_logo_upload_url_response import AppLogoUploadUrlResponse
 from .app_patch_request import AppPatchRequest
 from .app_request import AppRequest
 from .apps_search_request import AppsSearchRequest
 from .apps_search_response import AppsSearchResponse
 
-__all__ = ["AppPatchRequest", "AppRequest", "AppsSearchRequest", "AppsSearchResponse"]
+__all__ = ["AppLogoUploadUrlResponse", "AppPatchRequest", "AppRequest", "AppsSearchRequest", "AppsSearchResponse"]

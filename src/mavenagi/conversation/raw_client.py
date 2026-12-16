@@ -399,7 +399,8 @@ class RawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ConversationResponse]:
         """
-        Get a conversation
+        Get a conversation with its messages. Search results have no messages, so get each
+        conversation you need to review before you say why the agent answered as it did.
 
         <Note>**Required permission:** `read:conversations`</Note>
 
@@ -415,7 +416,7 @@ class RawConversationClient:
             The language to translate the conversation analysis into
 
         include_logic : typing.Optional[bool]
-            Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. Its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
+            Whether to return `logic` on each message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. On a bot message, its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1876,6 +1877,11 @@ class RawConversationClient:
         Update metadata supplied by the calling application for an existing conversation.
         Does not modify metadata saved by other apps.
 
+        The values are saved under the calling app, whichever app the conversation belongs to. For
+        example, a custom capability's writes go under the agent's default app. Read them back from
+        `allMetadata` of `get`, keyed by that app's ID. A Charter's conversation metadata rule reads
+        every app's metadata merged, and the conversation's own app wins when two apps set one key.
+
         If a metadata field already exists for the calling app, it will be overwritten.
         If it does not exist, it will be added. Will not remove metadata fields.
 
@@ -1898,7 +1904,7 @@ class RawConversationClient:
             Keys and values are strings with a maximum length of 500 characters.
 
         app_id : typing.Optional[str]
-            The App ID of the conversation to modify metadata for. If not provided the ID of the calling app will be used.
+            The App ID of the conversation to modify metadata for. If not provided the ID of the calling app will be used. It only finds the conversation; the values are always saved under the calling app.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -1998,7 +2004,18 @@ class RawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[ConversationsResponse]:
         """
-        Search conversations.
+        Search conversations. A result is a preview: it has the conversation's analysis but no
+        messages, so it does not show what the agent said or which knowledge and actions it used.
+        Before you say why the agent answered as it did, or suggest how to fix the agent, read each
+        conversation you draw on with `conversation.get`.
+
+        Simulations, such as conversations from the Simulator or a scenario run, are left out unless
+        `filter.simulationFilter` is `SIMULATIONS` or `ALL`.
+
+        To count conversations or follow a trend, use `analytics.getConversationTable` or
+        `analytics.getConversationChart`. They return only the numbers. Search returns each
+        conversation with its analysis and intelligent field values, so one page of 25 can be more
+        than 50,000 characters.
 
         Pagination is limited to the first 10,000 matching conversations: `(page + 1) * size` must
         not exceed 10,000, and a request beyond that is rejected with a 400. To read past the
@@ -2398,14 +2415,16 @@ class RawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[None]:
         """
+        Deprecated: create each simulation through the API instead. Call `initialize` with a `simulationContext`
+        to create a simulation conversation, then call `askSync` or `askStream` with its question. To keep a set
+        of tests and run them again after each change, use the scenarios API (`scenarios.createOrUpdate`,
+        `scenarios.startRun`).
+
         Import simulation conversations from a CSV file.
 
         This CSV format is very simple and only allows for one column: `question`. A header containing this column is required.
         Each row will generate one simulation conversation, using the provided response config, if present.
         The file can have at most 1,000 non-blank rows; a larger file is rejected with a 400.
-
-        This API is offered for backwards compatibility.
-        Most API callers should create simulations programmatically to allow for more flexibility.
 
         Shown in Agent Designer as "Import questions".
 
@@ -2520,7 +2539,8 @@ class RawConversationClient:
 
         <Warning>
         Currently, messages can only be successfully delivered to conversations with the `ASYNC` capability.
-        Delivering to a user only reaches a conversation that already exists; it never starts a new one.
+        Delivering to a user only reaches a conversation that already exists, unless `openConversation` is set
+        and one of the apps in `appIds` opens a new one.
         </Warning>
 
         <Warning>
@@ -2972,7 +2992,8 @@ class AsyncRawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ConversationResponse]:
         """
-        Get a conversation
+        Get a conversation with its messages. Search results have no messages, so get each
+        conversation you need to review before you say why the agent answered as it did.
 
         <Note>**Required permission:** `read:conversations`</Note>
 
@@ -2988,7 +3009,7 @@ class AsyncRawConversationClient:
             The language to translate the conversation analysis into
 
         include_logic : typing.Optional[bool]
-            Whether to return `logic` on each bot message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. Its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
+            Whether to return `logic` on each message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. On a bot message, its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -4449,6 +4470,11 @@ class AsyncRawConversationClient:
         Update metadata supplied by the calling application for an existing conversation.
         Does not modify metadata saved by other apps.
 
+        The values are saved under the calling app, whichever app the conversation belongs to. For
+        example, a custom capability's writes go under the agent's default app. Read them back from
+        `allMetadata` of `get`, keyed by that app's ID. A Charter's conversation metadata rule reads
+        every app's metadata merged, and the conversation's own app wins when two apps set one key.
+
         If a metadata field already exists for the calling app, it will be overwritten.
         If it does not exist, it will be added. Will not remove metadata fields.
 
@@ -4471,7 +4497,7 @@ class AsyncRawConversationClient:
             Keys and values are strings with a maximum length of 500 characters.
 
         app_id : typing.Optional[str]
-            The App ID of the conversation to modify metadata for. If not provided the ID of the calling app will be used.
+            The App ID of the conversation to modify metadata for. If not provided the ID of the calling app will be used. It only finds the conversation; the values are always saved under the calling app.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -4571,7 +4597,18 @@ class AsyncRawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[ConversationsResponse]:
         """
-        Search conversations.
+        Search conversations. A result is a preview: it has the conversation's analysis but no
+        messages, so it does not show what the agent said or which knowledge and actions it used.
+        Before you say why the agent answered as it did, or suggest how to fix the agent, read each
+        conversation you draw on with `conversation.get`.
+
+        Simulations, such as conversations from the Simulator or a scenario run, are left out unless
+        `filter.simulationFilter` is `SIMULATIONS` or `ALL`.
+
+        To count conversations or follow a trend, use `analytics.getConversationTable` or
+        `analytics.getConversationChart`. They return only the numbers. Search returns each
+        conversation with its analysis and intelligent field values, so one page of 25 can be more
+        than 50,000 characters.
 
         Pagination is limited to the first 10,000 matching conversations: `(page + 1) * size` must
         not exceed 10,000, and a request beyond that is rejected with a 400. To read past the
@@ -4972,14 +5009,16 @@ class AsyncRawConversationClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[None]:
         """
+        Deprecated: create each simulation through the API instead. Call `initialize` with a `simulationContext`
+        to create a simulation conversation, then call `askSync` or `askStream` with its question. To keep a set
+        of tests and run them again after each change, use the scenarios API (`scenarios.createOrUpdate`,
+        `scenarios.startRun`).
+
         Import simulation conversations from a CSV file.
 
         This CSV format is very simple and only allows for one column: `question`. A header containing this column is required.
         Each row will generate one simulation conversation, using the provided response config, if present.
         The file can have at most 1,000 non-blank rows; a larger file is rejected with a 400.
-
-        This API is offered for backwards compatibility.
-        Most API callers should create simulations programmatically to allow for more flexibility.
 
         Shown in Agent Designer as "Import questions".
 
@@ -5094,7 +5133,8 @@ class AsyncRawConversationClient:
 
         <Warning>
         Currently, messages can only be successfully delivered to conversations with the `ASYNC` capability.
-        Delivering to a user only reaches a conversation that already exists; it never starts a new one.
+        Delivering to a user only reaches a conversation that already exists, unless `openConversation` is set
+        and one of the apps in `appIds` opens a new one.
         </Warning>
 
         <Warning>

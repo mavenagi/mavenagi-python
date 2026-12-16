@@ -11,6 +11,7 @@ from .change_author import ChangeAuthor
 from .entity_id import EntityId
 from .message_status import MessageStatus
 from .user_message_base import UserMessageBase
+from .user_message_logic import UserMessageLogic
 from .user_message_response_state import UserMessageResponseState
 
 
@@ -88,6 +89,13 @@ class UserMessage(UserMessageBase):
     operations, normally an IANA identifier (e.g. "America/New_York", "Europe/London").
     Absent when the request did not supply one, in which case the agent's default timezone
     applied.
+    """
+
+    logic: typing.Optional[UserMessageLogic] = pydantic.Field(default=None)
+    """
+    What Maven did to this message when it received it. Only present on the getConversation
+    request, unless it passes `includeLogic=false`. Absent when Maven recorded nothing about
+    the message.
     """
 
     if IS_PYDANTIC_V2:

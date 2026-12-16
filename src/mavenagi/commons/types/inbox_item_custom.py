@@ -7,6 +7,7 @@ import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
 from .inbox_item_base import InboxItemBase
+from .inbox_item_instruction_fix import InboxItemInstructionFix
 from .scoped_entity import ScopedEntity
 
 
@@ -41,6 +42,11 @@ class InboxItemCustom(InboxItemBase):
     references: typing.Optional[typing.List[ScopedEntity]] = pydantic.Field(default=None)
     """
     An optional list of references to other entities that are related to this inbox item.
+    """
+
+    fixes: typing.List[InboxItemInstructionFix] = pydantic.Field()
+    """
+    The ways to fix the problem. The person picks one. Empty when the item has no fixes.
     """
 
     if IS_PYDANTIC_V2:

@@ -73,7 +73,7 @@ class AppPatchRequest(UniversalBaseModel):
         typing.Optional[typing.List[str]], FieldMetadata(alias="requestedPermissions")
     ] = pydantic.Field(default=None)
     """
-    The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself.
+    The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself. The list is stored with each permission once, and a list too long for the app's token is refused with a 400.
     """
 
     if IS_PYDANTIC_V2:

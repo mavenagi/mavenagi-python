@@ -27,6 +27,7 @@ from .types.agent_migrations_patch import AgentMigrationsPatch
 from .types.agent_status import AgentStatus
 from .types.agents_search_response import AgentsSearchResponse
 from .types.versioned_agent_settings import VersionedAgentSettings
+from .types.voice_settings_patch import VoiceSettingsPatch
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -491,6 +492,7 @@ class RawAgentsClient:
         category_generation_prompt_text: typing.Optional[str] = OMIT,
         category_intelligent_field_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
         content_safety_violation_response_prompt_text: typing.Optional[str] = OMIT,
+        voice: typing.Optional[VoiceSettingsPatch] = OMIT,
         reject_questions_without_knowledge: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[Agent]:
@@ -516,6 +518,7 @@ class RawAgentsClient:
 
         status : typing.Optional[AgentStatus]
             Archive the agent with `INACTIVE`, or bring an archived agent back with `ACTIVE`. See `Agent.status`.
+            While the agent is archived, its scheduled triggers don't run. Unarchiving starts each one again from its next scheduled time; a run missed while archived is skipped.
 
         default_timezone : typing.Optional[str]
             The agent's default timezone. This is used when a timezone is not set on a conversation.
@@ -557,6 +560,9 @@ class RawAgentsClient:
 
             Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
+        voice : typing.Optional[VoiceSettingsPatch]
+            Changes to how the agent sounds on voice calls. See `Agent.voice`.
+
         reject_questions_without_knowledge : typing.Optional[bool]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
 
@@ -591,6 +597,9 @@ class RawAgentsClient:
                     direction="write",
                 ),
                 "contentSafetyViolationResponsePromptText": content_safety_violation_response_prompt_text,
+                "voice": convert_and_respect_annotation_metadata(
+                    object_=voice, annotation=VoiceSettingsPatch, direction="write"
+                ),
                 "rejectQuestionsWithoutKnowledge": reject_questions_without_knowledge,
             },
             headers={
@@ -1487,6 +1496,7 @@ class AsyncRawAgentsClient:
         category_generation_prompt_text: typing.Optional[str] = OMIT,
         category_intelligent_field_id: typing.Optional[EntityIdWithoutAgent] = OMIT,
         content_safety_violation_response_prompt_text: typing.Optional[str] = OMIT,
+        voice: typing.Optional[VoiceSettingsPatch] = OMIT,
         reject_questions_without_knowledge: typing.Optional[bool] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[Agent]:
@@ -1512,6 +1522,7 @@ class AsyncRawAgentsClient:
 
         status : typing.Optional[AgentStatus]
             Archive the agent with `INACTIVE`, or bring an archived agent back with `ACTIVE`. See `Agent.status`.
+            While the agent is archived, its scheduled triggers don't run. Unarchiving starts each one again from its next scheduled time; a run missed while archived is skipped.
 
         default_timezone : typing.Optional[str]
             The agent's default timezone. This is used when a timezone is not set on a conversation.
@@ -1553,6 +1564,9 @@ class AsyncRawAgentsClient:
 
             Rejected with reason `VARIANT_REQUIRED` while `CONTENT_SAFETY_VIOLATION_RESPONSE_PROMPT_TEXT` is in the agent's `migrations.versionedEntityTypes`; set it in an agent variant through `patchVersionedSettings`.
 
+        voice : typing.Optional[VoiceSettingsPatch]
+            Changes to how the agent sounds on voice calls. See `Agent.voice`.
+
         reject_questions_without_knowledge : typing.Optional[bool]
             Deprecated. Superseded by charters, which determine agent behavior per round. Has no effect for agents using charters.
 
@@ -1587,6 +1601,9 @@ class AsyncRawAgentsClient:
                     direction="write",
                 ),
                 "contentSafetyViolationResponsePromptText": content_safety_violation_response_prompt_text,
+                "voice": convert_and_respect_annotation_metadata(
+                    object_=voice, annotation=VoiceSettingsPatch, direction="write"
+                ),
                 "rejectQuestionsWithoutKnowledge": reject_questions_without_knowledge,
             },
             headers={

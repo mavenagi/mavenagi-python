@@ -21,6 +21,7 @@ from .entity_id import EntityId
 from .entity_id_base import EntityIdBase
 from .message_status import MessageStatus
 from .user_conversation_message_type import UserConversationMessageType
+from .user_message_logic import UserMessageLogic
 from .user_message_response_state import UserMessageResponseState
 
 
@@ -38,6 +39,7 @@ class ConversationMessageResponse_User(UniversalBaseModel):
         typing.Optional[UserMessageResponseState], FieldMetadata(alias="responseState")
     ] = None
     timezone: typing.Optional[str] = None
+    logic: typing.Optional[UserMessageLogic] = None
     user_id: typing_extensions.Annotated[EntityIdBase, FieldMetadata(alias="userId")]
     text: str
     user_message_type: typing_extensions.Annotated[UserConversationMessageType, FieldMetadata(alias="userMessageType")]

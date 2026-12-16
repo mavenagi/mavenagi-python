@@ -71,7 +71,9 @@ class EventTriggerResponse(EventTriggerBase, CapabilityBase):
     """
     When a scheduled trigger is next due, approximately. Absent for event triggers, for a
     disabled or uninstalled trigger, and for a schedule that has ended (past `endAt`, or
-    after `maxFires` fires).
+    after `maxFires` fires). While the agent is archived, a scheduled trigger does not fire:
+    `nextFireAt` is cleared when it comes due, and unarchiving the agent sets it to the next
+    slot.
     """
 
     timing_active: typing_extensions.Annotated[typing.Optional[bool], FieldMetadata(alias="timingActive")] = (

@@ -5,9 +5,12 @@ import typing
 
 import pydantic
 import typing_extensions
+from ...commons.types.change_author import ChangeAuthor
 from ...commons.types.entity_id import EntityId
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
+from .scenario_app_user_setup import ScenarioAppUserSetup
+from .scenario_conversation_setup import ScenarioConversationSetup
 from .scenario_status import ScenarioStatus
 
 
@@ -71,7 +74,8 @@ class Scenario(UniversalBaseModel):
 
     behavior: typing.Optional[str] = pydantic.Field(default=None)
     """
-    How the user behaves in the scenario's conversation. Absent when not set.
+    How the user behaves in the scenario's conversation. Absent when not set. See
+    `behavior` on patch for how Maven's runner uses it.
     """
 
     expected_outcome: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="expectedOutcome")] = (
@@ -79,7 +83,23 @@ class Scenario(UniversalBaseModel):
     )
     """
     What the conversation should achieve, which the scenario's result is judged against.
-    Absent when not set.
+    Absent when not set. See `expectedOutcome` on patch for what Maven's runner can judge.
+    """
+
+    conversation_setup: typing_extensions.Annotated[
+        typing.Optional[ScenarioConversationSetup], FieldMetadata(alias="conversationSetup")
+    ] = pydantic.Field(default=None)
+    """
+    The conversation setup this scenario runs with in place of its suite's. Absent when not
+    set, and the scenario runs with its suite's.
+    """
+
+    user_setup: typing_extensions.Annotated[
+        typing.Optional[typing.List[ScenarioAppUserSetup]], FieldMetadata(alias="userSetup")
+    ] = pydantic.Field(default=None)
+    """
+    The user setup this scenario runs with in place of its suite's. Absent when not set, and
+    the scenario runs with its suite's.
     """
 
     status: ScenarioStatus = pydantic.Field()
@@ -105,6 +125,20 @@ class Scenario(UniversalBaseModel):
     updated_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="updatedAt")] = pydantic.Field()
     """
     When the scenario was last updated.
+    """
+
+    created_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="createdBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who created the scenario. Absent when no one was recorded.
+    """
+
+    updated_by: typing_extensions.Annotated[typing.Optional[ChangeAuthor], FieldMetadata(alias="updatedBy")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Who last changed the scenario, as `updatedAt` dates it. Absent when no one was recorded.
     """
 
     if IS_PYDANTIC_V2:
