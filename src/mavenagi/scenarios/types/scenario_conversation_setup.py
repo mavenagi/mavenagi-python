@@ -3,9 +3,12 @@
 import typing
 
 import pydantic
+import typing_extensions
+from ...commons.types.conversation_mode import ConversationMode
 from ...commons.types.conversation_setup_fields import ConversationSetupFields
 from ...commons.types.simulation_setup_fields import SimulationSetupFields
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
+from ...core.serialization import FieldMetadata
 
 
 class ScenarioConversationSetup(ConversationSetupFields, SimulationSetupFields):
@@ -13,6 +16,16 @@ class ScenarioConversationSetup(ConversationSetupFields, SimulationSetupFields):
     How each conversation a suite's scenarios run in starts: the tags, metadata and response
     config a conversation is created with, and how the simulation evaluates charters and
     handles the agent's actions.
+    """
+
+    conversation_mode: typing_extensions.Annotated[
+        typing.Optional[ConversationMode], FieldMetadata(alias="conversationMode")
+    ] = pydantic.Field(default=None)
+    """
+    Whether the suite's scenarios run as voice or text conversations. `TEXT` when not set.
+    
+    In development: Maven stores this value, but scenario runs don't use it yet. A scenario's
+    user calls the agent when the scenario's behavior says to call, and types otherwise.
     """
 
     if IS_PYDANTIC_V2:

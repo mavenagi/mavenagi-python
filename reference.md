@@ -9862,6 +9862,138 @@ with a maximum length of 500 characters each.
 </dl>
 </details>
 
+<details><summary><code>client.conversation.<a href="src/mavenagi/conversation/client.py">connect_voice</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+<Warning>**In development.** Voice calls are an early release. The protocols, limits and
+behavior can change before general availability.</Warning>
+
+For how calls work end to end, see [Voice Calls](/docs/api-reference/api-reference/conversation/voice).
+
+Returns a credential that connects one voice call to a conversation. The caller speaks as `userId`, and the
+agent answers by voice, in the same conversation that `ask`, `askSync` and `askStream` use.
+
+It checks what `ask` checks. If no conversation with this ID exists for the calling app, `connectVoice` creates
+one, as `ask` does. A closed conversation (`open` set to false) returns a 400. Voice and text conversations
+stay apart: a call connects only to a new conversation, a conversation with no messages, or a conversation
+that already had a call. Any other conversation returns a 400. A conversation with a `users`
+audience takes calls only from its members. With a person's own token, `userId` is the person's own ID, as in
+`ask`, and the call speaks as them.
+
+Call this endpoint from your server and give `token` and `connectUrl` to the client that carries the audio.
+Never send your app secret to a browser.
+
+Connect before `expiresAt`. A token connects one call only. A call that is already connected keeps going
+after `expiresAt`. A client that loses its connection asks your server for a new token and connects again.
+
+Each protocol uses the token in its own way:
+- **WEBRTC**: `connectUrl` is a WHIP endpoint (RFC 9725). POST your SDP offer to it with
+  `Authorization: Bearer <token>` and `Content-Type: application/sdp`. The `201` response holds
+  the SDP answer. To hang up, send `DELETE` to the URL in its `Location` header. To get the
+  call's transcript and speech events, open a data channel with the label `events` in the offer.
+  It carries the server messages of the realtime conversations WebSocket, except audio and marks.
+- **WEBSOCKET**: `connectUrl` is a `wss://` URL. Open a WebSocket to it with the token in the
+  `token` query parameter, because a browser cannot set headers on a WebSocket. Then send the
+  messages of the realtime conversations WebSocket. The token works only once, so a URL that
+  a log keeps cannot connect another call.
+- **SIP**: `connectUrl` is a SIP URI. Send an INVITE to it with the token in the `X-Maven-Token`
+  header.
+
+<Note>**Required permission:** `ask:agent`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.commons import EntityIdBase
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.conversation.connect_voice(
+    conversation_id="conversationId",
+    protocol="WEBRTC",
+    user_id=EntityIdBase(
+        reference_id="x",
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**conversation_id:** `str` — The ID of a new or existing conversation to connect the call to
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**protocol:** `VoiceProtocol` — The protocol the client uses to carry the call's audio.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**user_id:** `EntityIdBase` 
+
+The user who is calling, as `ask` takes it: a user of the calling app, or with a person's own
+token, the person. Maven attributes the caller's turns to this user.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 <details><summary><code>client.conversation.<a href="src/mavenagi/conversation/client.py">categorize</a>(...)</code></summary>
 <dl>
 <dd>
@@ -17736,13 +17868,14 @@ setting it returns 400.
 
 The app that runs the suite decides how it judges the result. In a suite with
 `appId` `magi`, a model reads `behavior`, `expectedOutcome` and the conversation,
-with each action the agent ran, its parameters, and its result or error. It
-gives one pass or fail with a short reason. Wording and tone don't count;
-missing, wrong or contradicting facts and actions do. It can check that an
-action ran or didn't run, and what the action returned. It can't see which
-charters matched, intelligent field values, conversation metadata, or the
-connected system itself, so write what the agent must say, ask, confirm or
-refuse, and which actions must or must not run. Without `expectedOutcome`, the
+with each action the agent ran, its parameters, its result or error and whether
+a mock answered it, the charters that matched, and the knowledge the agent
+cited. It gives one pass or fail with a short reason. Wording and tone don't
+count; missing, wrong or contradicting facts and actions do. It can check that
+an action ran or didn't run, and what the action returned. It can't see
+intelligent field values, conversation metadata, or the connected system itself,
+so write what the agent must say, ask, confirm or refuse, and which actions must
+or must not run. Without `expectedOutcome`, the
 result passes when the agent handled the user well.
     
 </dd>
@@ -19368,6 +19501,384 @@ result's `reason`.
 
 Anything else the app reports that has no field of its own, at most 64 KB as JSON.
 Replaces the result's `data`.
+    
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## ScimProvisioning
+<details><summary><code>client.scim_provisioning.<a href="src/mavenagi/scim_provisioning/client.py">get</a>()</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Get the organization's SCIM provisioning. The response includes the SCIM endpoint, its connection if
+one is set up, and which directory groups give which role. It also includes the email domains the
+organization's SSO verified.
+
+<Note>**Required permission:** `edit:members`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.scim_provisioning.get()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.scim_provisioning.<a href="src/mavenagi/scim_provisioning/client.py">create</a>()</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Set up the organization's SCIM connection. The response holds its token, which is not returned again:
+give it to the identity provider now. The token lasts a year; replace it before then with
+`rotateToken`.
+
+Answers 409 when the organization already has a connection, while an earlier one is still being turned off,
+or until the organization's SSO has verified a domain.
+
+<Note>**Required permission:** `edit:members`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.scim_provisioning.create()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.scim_provisioning.<a href="src/mavenagi/scim_provisioning/client.py">rotate_token</a>()</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Issue a new token for the organization's SCIM connection. Every earlier token stops working at once,
+so the identity provider must be given the new one. The new token lasts a year.
+
+Answers 404 when the organization has no connection, and 409 while its connection is still being turned
+off.
+
+<Note>**Required permission:** `edit:members`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.scim_provisioning.rotate_token()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.scim_provisioning.<a href="src/mavenagi/scim_provisioning/client.py">delete</a>()</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Turn off the organization's SCIM provisioning. Removals from the directory that have not been applied
+yet are applied first. Then the identity provider's token stops working, and members it provisioned stay,
+with the roles they have, and are managed through `members` from then on. A person it assigned who has not
+signed in yet does not join, and role changes not yet applied are dropped. Everyone the directory
+provisioned is signed out, you too if it provisioned you. The group roles are kept, and apply again if
+SCIM provisioning is set up again.
+
+Answers 409 when some removals from the directory cannot be applied yet, such as one held for the
+organization's last `OWNER` or `ADMIN`; SCIM provisioning stays on. Try again shortly, or once someone
+else is an `OWNER` or `ADMIN`. Answers 503 while turning off is still finishing; call again to carry it on.
+Answers 404 when the organization has no connection.
+
+<Note>**Required permission:** `edit:members`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.scim_provisioning.delete()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+    
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.scim_provisioning.<a href="src/mavenagi/scim_provisioning/client.py">set_group_roles</a>(...)</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Replace which directory groups give which role. A group is named by its display name in the directory,
+compared without regard to case, so the mapping follows the name, not the group: renaming a group in the
+directory takes its role away, and a group renamed to a mapped name gets that role. Every provisioned
+member's role follows shortly after; a member in no mapped group becomes `READER`.
+
+`groupRoles` holds every mapping, at most 100. A group may appear once, ignoring case. `groupName` is
+trimmed and must be 1 to 256 characters. Answers 400 otherwise.
+
+<Note>**Required permission:** `edit:members`</Note>
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from mavenagi import MavenAGI
+from mavenagi.scim_provisioning import ScimGroupRole
+
+client = MavenAGI(
+    organization_id="YOUR_ORGANIZATION_ID",
+    agent_id="YOUR_AGENT_ID",
+    token="YOUR_TOKEN",
+    app_id="YOUR_APP_ID",
+    app_secret="YOUR_APP_SECRET",
+)
+client.scim_provisioning.set_group_roles(
+    group_roles=[
+        ScimGroupRole(
+            group_name="groupName",
+            role="OWNER",
+        ),
+        ScimGroupRole(
+            group_name="groupName",
+            role="OWNER",
+        ),
+    ],
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**group_roles:** `typing.Sequence[ScimGroupRole]` 
     
 </dd>
 </dl>

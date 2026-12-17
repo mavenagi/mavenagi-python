@@ -18,6 +18,8 @@ from .types import (
     AskStreamTextEvent,
     BillableFilterField,
     CategorizationResponse,
+    ConnectVoiceRequest,
+    ConnectVoiceResponse,
     ConversationField,
     ConversationFilter,
     ConversationMessageRequest,
@@ -53,6 +55,7 @@ from .types import (
     StreamResponse_Text,
     SubmitActionFormRequest,
     UpdateMetadataRequest,
+    VoiceProtocol,
 )
 
 __all__ = [
@@ -71,6 +74,8 @@ __all__ = [
     "AskStreamTextEvent",
     "BillableFilterField",
     "CategorizationResponse",
+    "ConnectVoiceRequest",
+    "ConnectVoiceResponse",
     "ConversationField",
     "ConversationFilter",
     "ConversationMessageRequest",
@@ -106,4 +111,5 @@ __all__ = [
     "StreamResponse_Text",
     "SubmitActionFormRequest",
     "UpdateMetadataRequest",
+    "VoiceProtocol",
 ]

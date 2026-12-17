@@ -207,13 +207,14 @@ class ScenariosClient:
 
             The app that runs the suite decides how it judges the result. In a suite with
             `appId` `magi`, a model reads `behavior`, `expectedOutcome` and the conversation,
-            with each action the agent ran, its parameters, and its result or error. It
-            gives one pass or fail with a short reason. Wording and tone don't count;
-            missing, wrong or contradicting facts and actions do. It can check that an
-            action ran or didn't run, and what the action returned. It can't see which
-            charters matched, intelligent field values, conversation metadata, or the
-            connected system itself, so write what the agent must say, ask, confirm or
-            refuse, and which actions must or must not run. Without `expectedOutcome`, the
+            with each action the agent ran, its parameters, its result or error and whether
+            a mock answered it, the charters that matched, and the knowledge the agent
+            cited. It gives one pass or fail with a short reason. Wording and tone don't
+            count; missing, wrong or contradicting facts and actions do. It can check that
+            an action ran or didn't run, and what the action returned. It can't see
+            intelligent field values, conversation metadata, or the connected system itself,
+            so write what the agent must say, ask, confirm or refuse, and which actions must
+            or must not run. Without `expectedOutcome`, the
             result passes when the agent handled the user well.
 
         data : typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]]
@@ -1410,13 +1411,14 @@ class AsyncScenariosClient:
 
             The app that runs the suite decides how it judges the result. In a suite with
             `appId` `magi`, a model reads `behavior`, `expectedOutcome` and the conversation,
-            with each action the agent ran, its parameters, and its result or error. It
-            gives one pass or fail with a short reason. Wording and tone don't count;
-            missing, wrong or contradicting facts and actions do. It can check that an
-            action ran or didn't run, and what the action returned. It can't see which
-            charters matched, intelligent field values, conversation metadata, or the
-            connected system itself, so write what the agent must say, ask, confirm or
-            refuse, and which actions must or must not run. Without `expectedOutcome`, the
+            with each action the agent ran, its parameters, its result or error and whether
+            a mock answered it, the charters that matched, and the knowledge the agent
+            cited. It gives one pass or fail with a short reason. Wording and tone don't
+            count; missing, wrong or contradicting facts and actions do. It can check that
+            an action ran or didn't run, and what the action returned. It can't see
+            intelligent field values, conversation metadata, or the connected system itself,
+            so write what the agent must say, ask, confirm or refuse, and which actions must
+            or must not run. Without `expectedOutcome`, the
             result passes when the agent handled the user well.
 
         data : typing.Optional[typing.Dict[str, typing.Optional[typing.Any]]]

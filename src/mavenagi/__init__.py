@@ -25,8 +25,10 @@ from . import (
     intelligent_fields,
     knowledge,
     magi,
+    members,
     organizations,
     scenarios,
+    scim_provisioning,
     segments,
     translations,
     triggers,
@@ -704,6 +706,8 @@ from .conversation import (
     AskStreamTextEvent,
     BillableFilterField,
     CategorizationResponse,
+    ConnectVoiceRequest,
+    ConnectVoiceResponse,
     ConversationField,
     ConversationFilter,
     ConversationMessageRequest,
@@ -739,6 +743,7 @@ from .conversation import (
     StreamResponse_Text,
     SubmitActionFormRequest,
     UpdateMetadataRequest,
+    VoiceProtocol,
 )
 from .conversation_kickoffs import ConversationKickoff
 from .customers import (
@@ -858,6 +863,7 @@ from .knowledge import (
     KnowledgeDocumentsResponse,
 )
 from .magi import ActionFormSubmission, AskMagiRequest, AskMagiResponseConfig, ThreadMessage
+from .members import MemberRole
 from .organizations import (
     BaseOrganization,
     CreateOrganizationRequest,
@@ -898,6 +904,16 @@ from .scenarios import (
     ScenarioSuiteSearchFilter,
     ScenarioSuiteSearchRequest,
     ScenarioSuiteSearchResponse,
+)
+from .scim_provisioning import (
+    ScimConnection,
+    ScimConnectionStatus,
+    ScimGroupRole,
+    ScimGroupRoles,
+    ScimProvisioning,
+    ScimProvisioningConflictError,
+    ScimProvisioningCredentials,
+    ScimRemovalsPendingError,
 )
 from .segments import (
     SegmentBase,
@@ -1216,6 +1232,8 @@ __all__ = [
     "CommitAssetUploadRequest",
     "ComplexArraySettingsSchemaEntry",
     "Config",
+    "ConnectVoiceRequest",
+    "ConnectVoiceResponse",
     "ContextInfo",
     "ConversationAnalysis",
     "ConversationAnalyticsRequest",
@@ -1581,6 +1599,7 @@ __all__ = [
     "MarketplaceAppDetail",
     "MavenAGI",
     "MavenAGIEnvironment",
+    "MemberRole",
     "MessageStatus",
     "MetadataComparisonCondition",
     "MetadataComparisonOperator",
@@ -1698,6 +1717,14 @@ __all__ = [
     "ScheduleInterval",
     "ScheduleSpec",
     "ScheduleSpec_Interval",
+    "ScimConnection",
+    "ScimConnectionStatus",
+    "ScimGroupRole",
+    "ScimGroupRoles",
+    "ScimProvisioning",
+    "ScimProvisioningConflictError",
+    "ScimProvisioningCredentials",
+    "ScimRemovalsPendingError",
     "ScopedEntity",
     "SearchAppSettingsResponse",
     "SectionSettingsSchemaEntry",
@@ -1850,6 +1877,7 @@ __all__ = [
     "VersionedEntityTypeOrSetting",
     "VisibilityType",
     "VoiceCallRecording",
+    "VoiceProtocol",
     "VoiceSessionTokenRequest",
     "VoiceSessionTokenResponse",
     "VoiceSettings",
@@ -1888,8 +1916,10 @@ __all__ = [
     "intelligent_fields",
     "knowledge",
     "magi",
+    "members",
     "organizations",
     "scenarios",
+    "scim_provisioning",
     "segments",
     "translations",
     "triggers",

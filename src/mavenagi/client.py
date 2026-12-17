@@ -28,6 +28,7 @@ from .knowledge.client import AsyncKnowledgeClient, KnowledgeClient
 from .magi.client import AsyncMagiClient, MagiClient
 from .organizations.client import AsyncOrganizationsClient, OrganizationsClient
 from .scenarios.client import AsyncScenariosClient, ScenariosClient
+from .scim_provisioning.client import AsyncScimProvisioningClient, ScimProvisioningClient
 from .segments.client import AsyncSegmentsClient, SegmentsClient
 from .translations.client import AsyncTranslationsClient, TranslationsClient
 from .triggers.client import AsyncTriggersClient, TriggersClient
@@ -138,6 +139,7 @@ class MavenAGI:
         self.magi = MagiClient(client_wrapper=self._client_wrapper)
         self.organizations = OrganizationsClient(client_wrapper=self._client_wrapper)
         self.scenarios = ScenariosClient(client_wrapper=self._client_wrapper)
+        self.scim_provisioning = ScimProvisioningClient(client_wrapper=self._client_wrapper)
         self.segments = SegmentsClient(client_wrapper=self._client_wrapper)
         self.translations = TranslationsClient(client_wrapper=self._client_wrapper)
         self.triggers = TriggersClient(client_wrapper=self._client_wrapper)
@@ -248,6 +250,7 @@ class AsyncMavenAGI:
         self.magi = AsyncMagiClient(client_wrapper=self._client_wrapper)
         self.organizations = AsyncOrganizationsClient(client_wrapper=self._client_wrapper)
         self.scenarios = AsyncScenariosClient(client_wrapper=self._client_wrapper)
+        self.scim_provisioning = AsyncScimProvisioningClient(client_wrapper=self._client_wrapper)
         self.segments = AsyncSegmentsClient(client_wrapper=self._client_wrapper)
         self.translations = AsyncTranslationsClient(client_wrapper=self._client_wrapper)
         self.triggers = AsyncTriggersClient(client_wrapper=self._client_wrapper)

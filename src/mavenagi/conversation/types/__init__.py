@@ -17,6 +17,8 @@ from .ask_stream_start_event import AskStreamStartEvent
 from .ask_stream_text_event import AskStreamTextEvent
 from .billable_filter_field import BillableFilterField
 from .categorization_response import CategorizationResponse
+from .connect_voice_request import ConnectVoiceRequest
+from .connect_voice_response import ConnectVoiceResponse
 from .conversation_field import ConversationField
 from .conversation_filter import ConversationFilter
 from .conversation_message_request import ConversationMessageRequest
@@ -54,6 +56,7 @@ from .stream_response import (
 )
 from .submit_action_form_request import SubmitActionFormRequest
 from .update_metadata_request import UpdateMetadataRequest
+from .voice_protocol import VoiceProtocol
 
 __all__ = [
     "ActionFormAttachment",
@@ -71,6 +74,8 @@ __all__ = [
     "AskStreamTextEvent",
     "BillableFilterField",
     "CategorizationResponse",
+    "ConnectVoiceRequest",
+    "ConnectVoiceResponse",
     "ConversationField",
     "ConversationFilter",
     "ConversationMessageRequest",
@@ -106,4 +111,5 @@ __all__ = [
     "StreamResponse_Text",
     "SubmitActionFormRequest",
     "UpdateMetadataRequest",
+    "VoiceProtocol",
 ]

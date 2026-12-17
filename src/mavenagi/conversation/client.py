@@ -22,6 +22,7 @@ from ..core.request_options import RequestOptions
 from .raw_client import AsyncRawConversationClient, RawConversationClient
 from .types.action_form_request_param_value import ActionFormRequestParamValue
 from .types.categorization_response import CategorizationResponse
+from .types.connect_voice_response import ConnectVoiceResponse
 from .types.conversation_field import ConversationField
 from .types.conversation_filter import ConversationFilter
 from .types.conversation_message_request import ConversationMessageRequest
@@ -31,6 +32,7 @@ from .types.conversations_response import ConversationsResponse
 from .types.deliver_message_request import DeliverMessageRequest
 from .types.deliver_message_response import DeliverMessageResponse
 from .types.stream_response import StreamResponse
+from .types.voice_protocol import VoiceProtocol
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -962,6 +964,95 @@ class ConversationClient:
             request_options=request_options,
         ) as r:
             yield from r.data
+
+    def connect_voice(
+        self,
+        conversation_id: str,
+        *,
+        protocol: VoiceProtocol,
+        user_id: EntityIdBase,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> ConnectVoiceResponse:
+        """
+        <Warning>**In development.** Voice calls are an early release. The protocols, limits and
+        behavior can change before general availability.</Warning>
+
+        For how calls work end to end, see [Voice Calls](/docs/api-reference/api-reference/conversation/voice).
+
+        Returns a credential that connects one voice call to a conversation. The caller speaks as `userId`, and the
+        agent answers by voice, in the same conversation that `ask`, `askSync` and `askStream` use.
+
+        It checks what `ask` checks. If no conversation with this ID exists for the calling app, `connectVoice` creates
+        one, as `ask` does. A closed conversation (`open` set to false) returns a 400. Voice and text conversations
+        stay apart: a call connects only to a new conversation, a conversation with no messages, or a conversation
+        that already had a call. Any other conversation returns a 400. A conversation with a `users`
+        audience takes calls only from its members. With a person's own token, `userId` is the person's own ID, as in
+        `ask`, and the call speaks as them.
+
+        Call this endpoint from your server and give `token` and `connectUrl` to the client that carries the audio.
+        Never send your app secret to a browser.
+
+        Connect before `expiresAt`. A token connects one call only. A call that is already connected keeps going
+        after `expiresAt`. A client that loses its connection asks your server for a new token and connects again.
+
+        Each protocol uses the token in its own way:
+        - **WEBRTC**: `connectUrl` is a WHIP endpoint (RFC 9725). POST your SDP offer to it with
+          `Authorization: Bearer <token>` and `Content-Type: application/sdp`. The `201` response holds
+          the SDP answer. To hang up, send `DELETE` to the URL in its `Location` header. To get the
+          call's transcript and speech events, open a data channel with the label `events` in the offer.
+          It carries the server messages of the realtime conversations WebSocket, except audio and marks.
+        - **WEBSOCKET**: `connectUrl` is a `wss://` URL. Open a WebSocket to it with the token in the
+          `token` query parameter, because a browser cannot set headers on a WebSocket. Then send the
+          messages of the realtime conversations WebSocket. The token works only once, so a URL that
+          a log keeps cannot connect another call.
+        - **SIP**: `connectUrl` is a SIP URI. Send an INVITE to it with the token in the `X-Maven-Token`
+          header.
+
+        <Note>**Required permission:** `ask:agent`</Note>
+
+        Parameters
+        ----------
+        conversation_id : str
+            The ID of a new or existing conversation to connect the call to
+
+        protocol : VoiceProtocol
+            The protocol the client uses to carry the call's audio.
+
+        user_id : EntityIdBase
+            The user who is calling, as `ask` takes it: a user of the calling app, or with a person's own
+            token, the person. Maven attributes the caller's turns to this user.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        ConnectVoiceResponse
+
+        Examples
+        --------
+        from mavenagi import MavenAGI
+        from mavenagi.commons import EntityIdBase
+
+        client = MavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+        client.conversation.connect_voice(
+            conversation_id="conversationId",
+            protocol="WEBRTC",
+            user_id=EntityIdBase(
+                reference_id="x",
+            ),
+        )
+        """
+        _response = self._raw_client.connect_voice(
+            conversation_id, protocol=protocol, user_id=user_id, request_options=request_options
+        )
+        return _response.data
 
     def categorize(
         self, conversation_id: str, *, request_options: typing.Optional[RequestOptions] = None
@@ -2606,6 +2697,103 @@ class AsyncConversationClient:
         ) as r:
             async for _chunk in r.data:
                 yield _chunk
+
+    async def connect_voice(
+        self,
+        conversation_id: str,
+        *,
+        protocol: VoiceProtocol,
+        user_id: EntityIdBase,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> ConnectVoiceResponse:
+        """
+        <Warning>**In development.** Voice calls are an early release. The protocols, limits and
+        behavior can change before general availability.</Warning>
+
+        For how calls work end to end, see [Voice Calls](/docs/api-reference/api-reference/conversation/voice).
+
+        Returns a credential that connects one voice call to a conversation. The caller speaks as `userId`, and the
+        agent answers by voice, in the same conversation that `ask`, `askSync` and `askStream` use.
+
+        It checks what `ask` checks. If no conversation with this ID exists for the calling app, `connectVoice` creates
+        one, as `ask` does. A closed conversation (`open` set to false) returns a 400. Voice and text conversations
+        stay apart: a call connects only to a new conversation, a conversation with no messages, or a conversation
+        that already had a call. Any other conversation returns a 400. A conversation with a `users`
+        audience takes calls only from its members. With a person's own token, `userId` is the person's own ID, as in
+        `ask`, and the call speaks as them.
+
+        Call this endpoint from your server and give `token` and `connectUrl` to the client that carries the audio.
+        Never send your app secret to a browser.
+
+        Connect before `expiresAt`. A token connects one call only. A call that is already connected keeps going
+        after `expiresAt`. A client that loses its connection asks your server for a new token and connects again.
+
+        Each protocol uses the token in its own way:
+        - **WEBRTC**: `connectUrl` is a WHIP endpoint (RFC 9725). POST your SDP offer to it with
+          `Authorization: Bearer <token>` and `Content-Type: application/sdp`. The `201` response holds
+          the SDP answer. To hang up, send `DELETE` to the URL in its `Location` header. To get the
+          call's transcript and speech events, open a data channel with the label `events` in the offer.
+          It carries the server messages of the realtime conversations WebSocket, except audio and marks.
+        - **WEBSOCKET**: `connectUrl` is a `wss://` URL. Open a WebSocket to it with the token in the
+          `token` query parameter, because a browser cannot set headers on a WebSocket. Then send the
+          messages of the realtime conversations WebSocket. The token works only once, so a URL that
+          a log keeps cannot connect another call.
+        - **SIP**: `connectUrl` is a SIP URI. Send an INVITE to it with the token in the `X-Maven-Token`
+          header.
+
+        <Note>**Required permission:** `ask:agent`</Note>
+
+        Parameters
+        ----------
+        conversation_id : str
+            The ID of a new or existing conversation to connect the call to
+
+        protocol : VoiceProtocol
+            The protocol the client uses to carry the call's audio.
+
+        user_id : EntityIdBase
+            The user who is calling, as `ask` takes it: a user of the calling app, or with a person's own
+            token, the person. Maven attributes the caller's turns to this user.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        ConnectVoiceResponse
+
+        Examples
+        --------
+        import asyncio
+
+        from mavenagi import AsyncMavenAGI
+        from mavenagi.commons import EntityIdBase
+
+        client = AsyncMavenAGI(
+            organization_id="YOUR_ORGANIZATION_ID",
+            agent_id="YOUR_AGENT_ID",
+            token="YOUR_TOKEN",
+            app_id="YOUR_APP_ID",
+            app_secret="YOUR_APP_SECRET",
+        )
+
+
+        async def main() -> None:
+            await client.conversation.connect_voice(
+                conversation_id="conversationId",
+                protocol="WEBRTC",
+                user_id=EntityIdBase(
+                    reference_id="x",
+                ),
+            )
+
+
+        asyncio.run(main())
+        """
+        _response = await self._raw_client.connect_voice(
+            conversation_id, protocol=protocol, user_id=user_id, request_options=request_options
+        )
+        return _response.data
 
     async def categorize(
         self, conversation_id: str, *, request_options: typing.Optional[RequestOptions] = None
