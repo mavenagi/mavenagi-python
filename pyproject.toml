@@ -3,7 +3,7 @@ name = "mavenagi"
 
 [tool.poetry]
 name = "mavenagi"
-version = "1.2.77"
+version = "1.2.78-alpha.0"
 description = ""
 readme = "README.md"
 authors = []
