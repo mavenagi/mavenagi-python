@@ -5,6 +5,7 @@
 from .types import (
     AgentAudioChunk,
     AudioFormat,
+    ClientDtmf,
     ClientMark,
     Config,
     ConversationReady,
@@ -21,6 +22,7 @@ from .types import (
 __all__ = [
     "AgentAudioChunk",
     "AudioFormat",
+    "ClientDtmf",
     "ClientMark",
     "Config",
     "ConversationReady",

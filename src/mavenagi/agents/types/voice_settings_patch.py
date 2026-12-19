@@ -3,10 +3,13 @@
 import typing
 
 import pydantic
+import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ...core.serialization import FieldMetadata
 from .voice_call_recording import VoiceCallRecording
 from .voice_speed import VoiceSpeed
 from .voice_style import VoiceStyle
+from .voice_thinking_audio import VoiceThinkingAudio
 
 
 class VoiceSettingsPatch(UniversalBaseModel):
@@ -27,6 +30,13 @@ class VoiceSettingsPatch(UniversalBaseModel):
     recording: typing.Optional[VoiceCallRecording] = pydantic.Field(default=None)
     """
     Whether Maven may record the agent's voice calls. See `VoiceSettings.recording`.
+    """
+
+    thinking_audio: typing_extensions.Annotated[
+        typing.Optional[VoiceThinkingAudio], FieldMetadata(alias="thinkingAudio")
+    ] = pydantic.Field(default=None)
+    """
+    What the caller hears while the agent looks something up. See `VoiceSettings.thinkingAudio`.
     """
 
     if IS_PYDANTIC_V2:

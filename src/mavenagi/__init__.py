@@ -106,6 +106,7 @@ from .agents import (
     VoiceSettingsPatch,
     VoiceSpeed,
     VoiceStyle,
+    VoiceThinkingAudio,
 )
 from .analytics import (
     AgentUserAnalyticsRequest,
@@ -963,6 +964,7 @@ from .voice import VoiceSessionTokenRequest, VoiceSessionTokenResponse, VoiceTok
 from .voice_conversations import (
     AgentAudioChunk,
     AudioFormat,
+    ClientDtmf,
     ClientMark,
     Config,
     ConversationReady,
@@ -1226,6 +1228,7 @@ __all__ = [
     "CharterSummary",
     "CharterType",
     "CheckboxSettingsSchemaEntry",
+    "ClientDtmf",
     "ClientMark",
     "ColorSettingsSchemaEntry",
     "ColumnDefinitionBase",
@@ -1884,6 +1887,7 @@ __all__ = [
     "VoiceSettingsPatch",
     "VoiceSpeed",
     "VoiceStyle",
+    "VoiceThinkingAudio",
     "VoiceTokenType",
     "VoiceWebRtcTransport",
     "WeekTime",

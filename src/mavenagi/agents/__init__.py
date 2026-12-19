@@ -22,6 +22,7 @@ from .types import (
     VoiceSettingsPatch,
     VoiceSpeed,
     VoiceStyle,
+    VoiceThinkingAudio,
 )
 
 __all__ = [
@@ -44,4 +45,5 @@ __all__ = [
     "VoiceSettingsPatch",
     "VoiceSpeed",
     "VoiceStyle",
+    "VoiceThinkingAudio",
 ]

@@ -909,6 +909,8 @@ class RawCapabilitiesClient:
         exceed 10,000, and a request beyond that is rejected with a 400. Narrow `createdAfter` and
         `createdBefore` to reach later results.
 
+        Each execution includes `message` only when the caller also has `read:conversations`.
+
         <Note>**Required permission:** `read:agents`</Note>
 
         Parameters
@@ -1924,6 +1926,8 @@ class AsyncRawCapabilitiesClient:
         Pagination is limited to the first 10,000 matching executions: `(page + 1) * size` must not
         exceed 10,000, and a request beyond that is rejected with a 400. Narrow `createdAfter` and
         `createdBefore` to reach later results.
+
+        Each execution includes `message` only when the caller also has `read:conversations`.
 
         <Note>**Required permission:** `read:agents`</Note>
 

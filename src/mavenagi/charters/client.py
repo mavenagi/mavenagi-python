@@ -62,6 +62,9 @@ class ChartersClient:
         (what the LLM should do), and the knowledge bases and actions the charter
         makes available.
 
+        The response is the saved charter. Report its ID and `status` to whoever asked for the
+        change: the ID names the charter in later calls, and only an active charter applies.
+
         All charters in an agent form a tree (forest / multi-roots). When a
         charter is matched on a round, all its ancestor charters will be
         incorporated. Non-leaf charters are referred to as a charter group.
@@ -761,6 +764,9 @@ class AsyncChartersClient:
         documents that combine a precondition (when the charter applies), a manual
         (what the LLM should do), and the knowledge bases and actions the charter
         makes available.
+
+        The response is the saved charter. Report its ID and `status` to whoever asked for the
+        change: the ID names the charter in later calls, and only an active charter applies.
 
         All charters in an agent form a tree (forest / multi-roots). When a
         charter is matched on a round, all its ancestor charters will be

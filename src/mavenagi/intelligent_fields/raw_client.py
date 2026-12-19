@@ -72,6 +72,9 @@ class RawIntelligentFieldsClient:
         values it computed before the delete keep their old type and drop out of analytics for
         the new one. A replace may change the field's `name`.
 
+        The response is the saved field. Report its `fieldId` to whoever asked for the field: a
+        charter precondition, a patch, or a later read names the field by that ID.
+
         <Note>**Required permission:** `edit:agents`</Note>
 
         Parameters
@@ -822,6 +825,9 @@ class AsyncRawIntelligentFieldsClient:
         recreated with any type (for a variant write, one deleted in that variant), but the
         values it computed before the delete keep their old type and drop out of analytics for
         the new one. A replace may change the field's `name`.
+
+        The response is the saved field. Report its `fieldId` to whoever asked for the field: a
+        charter precondition, a patch, or a later read names the field by that ID.
 
         <Note>**Required permission:** `edit:agents`</Note>
 

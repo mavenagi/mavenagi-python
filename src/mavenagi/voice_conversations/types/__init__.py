@@ -4,6 +4,7 @@
 
 from .agent_audio_chunk import AgentAudioChunk
 from .audio_format import AudioFormat
+from .client_dtmf import ClientDtmf
 from .client_mark import ClientMark
 from .config import Config
 from .conversation_ready import ConversationReady
@@ -19,6 +20,7 @@ from .vad_speech_stopped import VadSpeechStopped
 __all__ = [
     "AgentAudioChunk",
     "AudioFormat",
+    "ClientDtmf",
     "ClientMark",
     "Config",
     "ConversationReady",

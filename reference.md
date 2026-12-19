@@ -7012,6 +7012,8 @@ Pagination is limited to the first 10,000 matching executions: `(page + 1) * siz
 exceed 10,000, and a request beyond that is rejected with a 400. Narrow `createdAfter` and
 `createdBefore` to reach later results.
 
+Each execution includes `message` only when the caller also has `read:conversations`.
+
 <Note>**Required permission:** `read:agents`</Note>
 </dd>
 </dl>
@@ -7188,6 +7190,9 @@ Create a new charter or update an existing one. Charters are governing
 documents that combine a precondition (when the charter applies), a manual
 (what the LLM should do), and the knowledge bases and actions the charter
 makes available.
+
+The response is the saved charter. Report its ID and `status` to whoever asked for the
+change: the ID names the charter in later calls, and only an active charter applies.
 
 All charters in an agent form a tree (forest / multi-roots). When a
 charter is matched on a round, all its ancestor charters will be
@@ -8912,7 +8917,7 @@ client.conversation.get(
 <dl>
 <dd>
 
-**include_logic:** `typing.Optional[bool]` — Whether to return `logic` on each message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. On a bot message, its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out.
+**include_logic:** `typing.Optional[bool]` — Whether to return `logic` on each message. Defaults to `true`. Pass `false` to leave it out, which makes the response much smaller. On a bot message, its `knowledge` item lists the documents the agent reviewed and used, including ones without a URL that `metadata.sources` leaves out. On a user message, its `piiRedactions` lists the parts of the text that PII redaction masked and the category that matched each, so keep the default when you need to say why a message shows as masked.
     
 </dd>
 </dl>
@@ -14028,6 +14033,9 @@ variant has it. To use a different type, create a new field. A deleted field may
 recreated with any type (for a variant write, one deleted in that variant), but the
 values it computed before the delete keep their old type and drop out of analytics for
 the new one. A replace may change the field's `name`.
+
+The response is the saved field. Report its `fieldId` to whoever asked for the field: a
+charter precondition, a patch, or a later read names the field by that ID.
 
 <Note>**Required permission:** `edit:agents`</Note>
 </dd>

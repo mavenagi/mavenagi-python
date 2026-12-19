@@ -14,7 +14,7 @@ class ActionEnumOption(UniversalBaseModel):
 
     value: typing.Optional[typing.Any] = pydantic.Field(default=None)
     """
-    A valid value for the field.
+    A valid value for the field. For a `NUMBER` parameter it must be a JSON number (`30`, not `"30"`), and for a `BOOLEAN` parameter a JSON boolean; any other type is rejected with a 400.
     """
 
     if IS_PYDANTIC_V2:

@@ -35,7 +35,8 @@ class CapabilityRunBase(UniversalBaseModel):
     message: typing.Optional[str] = pydantic.Field(default=None)
     """
     Detail from the app, truncated. Cleared when the subject conversation is
-    wiped.
+    wiped. Search returns it only when the caller has the `read:conversations`
+    permission, because it can contain conversation content.
     """
 
     started_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="startedAt")] = pydantic.Field()

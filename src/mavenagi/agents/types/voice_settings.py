@@ -3,10 +3,13 @@
 import typing
 
 import pydantic
+import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from ...core.serialization import FieldMetadata
 from .voice_call_recording import VoiceCallRecording
 from .voice_speed import VoiceSpeed
 from .voice_style import VoiceStyle
+from .voice_thinking_audio import VoiceThinkingAudio
 
 
 class VoiceSettings(UniversalBaseModel):
@@ -33,7 +36,18 @@ class VoiceSettings(UniversalBaseModel):
     
     With `ON`, Maven may record the agent's calls. With `OFF`, Maven may not record them.
     
-    In development: Maven doesn't apply this setting yet, and no call can opt out of recording.
+    Shown in Agent Designer as "Record calls".
+    
+    In development: only calls that `connectVoice` starts apply this setting. Other calls ignore it.
+    """
+
+    thinking_audio: typing_extensions.Annotated[
+        typing.Optional[VoiceThinkingAudio], FieldMetadata(alias="thinkingAudio")
+    ] = pydantic.Field(default=None)
+    """
+    What the caller hears while the agent looks something up during a call. Absent means `OFF`.
+    
+    In development: only some voice calls play it, and Maven can turn it off for every agent.
     """
 
     if IS_PYDANTIC_V2:

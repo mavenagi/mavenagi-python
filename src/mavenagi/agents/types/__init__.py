@@ -21,6 +21,7 @@ from .voice_settings import VoiceSettings
 from .voice_settings_patch import VoiceSettingsPatch
 from .voice_speed import VoiceSpeed
 from .voice_style import VoiceStyle
+from .voice_thinking_audio import VoiceThinkingAudio
 
 __all__ = [
     "Agent",
@@ -42,4 +43,5 @@ __all__ = [
     "VoiceSettingsPatch",
     "VoiceSpeed",
     "VoiceStyle",
+    "VoiceThinkingAudio",
 ]
