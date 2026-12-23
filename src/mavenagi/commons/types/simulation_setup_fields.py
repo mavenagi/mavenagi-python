@@ -22,8 +22,8 @@ class SimulationSetupFields(UniversalBaseModel):
     When true, the simulation evaluates the agent's charters even if charter evaluation is
     turned off for the agent. When absent or false, the simulation follows the agent's own
     charter evaluation setting, like any other conversation. While charters are evaluated,
-    `additionalPromptText` has no effect. A conversation that already exists keeps the value
-    it was created with.
+    `additionalPromptText` and `availableKnowledgeBases` have no effect. A conversation that
+    already exists keeps the value it was created with.
     """
 
     action_mocks: typing_extensions.Annotated[

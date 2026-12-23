@@ -54,6 +54,11 @@ class AppsClient:
         leaves out is cleared. To change only some fields, use `patch`. Send `categories`,
         `capabilities`, `links` and `settingsSchema` every time, as `[]` when the app has none.
 
+        In `settingsSchema`, give each value its own typed entry, and use a `complexarray` for a list of
+        items. Do not make a person paste JSON into a `text` or `multiline` entry, and do not use the
+        deprecated `jsonSchema` type. See
+        [Choose a field type](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/installation-settings#choose-a-field-type).
+
         App IDs are unique across Maven, so an ID another organization uses, or a deleted app used, is a
         409. Requesting a permission you don't hold is a 403.
 
@@ -259,7 +264,10 @@ class AppsClient:
             Supporting links, such as documentation or a privacy policy.
 
         settings_schema : typing.Optional[SettingsSchema]
-            The settings the app accepts, which the person installing it fills in.
+            The settings the app accepts, which the person installing it fills in. Give each value its own
+            typed entry, and use a `complexarray` for a list of items. Do not make a person paste JSON into
+            a `text` or `multiline` entry, and do not use the deprecated `jsonSchema` type. See
+            [Choose a field type](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/installation-settings#choose-a-field-type).
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
             The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself. The list is stored with each permission once, and a list too long for the app's token is refused with a 400.
@@ -538,6 +546,11 @@ class AsyncAppsClient:
         leaves out is cleared. To change only some fields, use `patch`. Send `categories`,
         `capabilities`, `links` and `settingsSchema` every time, as `[]` when the app has none.
 
+        In `settingsSchema`, give each value its own typed entry, and use a `complexarray` for a list of
+        items. Do not make a person paste JSON into a `text` or `multiline` entry, and do not use the
+        deprecated `jsonSchema` type. See
+        [Choose a field type](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/installation-settings#choose-a-field-type).
+
         App IDs are unique across Maven, so an ID another organization uses, or a deleted app used, is a
         409. Requesting a permission you don't hold is a 403.
 
@@ -759,7 +772,10 @@ class AsyncAppsClient:
             Supporting links, such as documentation or a privacy policy.
 
         settings_schema : typing.Optional[SettingsSchema]
-            The settings the app accepts, which the person installing it fills in.
+            The settings the app accepts, which the person installing it fills in. Give each value its own
+            typed entry, and use a `complexarray` for a list of items. Do not make a person paste JSON into
+            a `text` or `multiline` entry, and do not use the deprecated `jsonSchema` type. See
+            [Choose a field type](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/installation-settings#choose-a-field-type).
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
             The Maven API permissions the app's Functions get when they run. You can request only permissions you hold yourself. The list is stored with each permission once, and a list too long for the app's token is refused with a 400.

@@ -55,7 +55,6 @@ from .types import (
     StreamResponse_Text,
     SubmitActionFormRequest,
     UpdateMetadataRequest,
-    VoiceProtocol,
 )
 
 __all__ = [
@@ -111,5 +110,4 @@ __all__ = [
     "StreamResponse_Text",
     "SubmitActionFormRequest",
     "UpdateMetadataRequest",
-    "VoiceProtocol",
 ]

@@ -519,6 +519,7 @@ class RawAgentsClient:
         status : typing.Optional[AgentStatus]
             Archive the agent with `INACTIVE`, or bring an archived agent back with `ACTIVE`. See `Agent.status`.
             While the agent is archived, its scheduled triggers don't run. Unarchiving starts each one again from its next scheduled time; a run missed while archived is skipped.
+            A patch that unarchives the agent can change other fields too.
 
         default_timezone : typing.Optional[str]
             The agent's default timezone. This is used when a timezone is not set on a conversation.
@@ -1523,6 +1524,7 @@ class AsyncRawAgentsClient:
         status : typing.Optional[AgentStatus]
             Archive the agent with `INACTIVE`, or bring an archived agent back with `ACTIVE`. See `Agent.status`.
             While the agent is archived, its scheduled triggers don't run. Unarchiving starts each one again from its next scheduled time; a run missed while archived is skipped.
+            A patch that unarchives the agent can change other fields too.
 
         default_timezone : typing.Optional[str]
             The agent's default timezone. This is used when a timezone is not set on a conversation.

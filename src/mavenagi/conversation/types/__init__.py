@@ -56,7 +56,6 @@ from .stream_response import (
 )
 from .submit_action_form_request import SubmitActionFormRequest
 from .update_metadata_request import UpdateMetadataRequest
-from .voice_protocol import VoiceProtocol
 
 __all__ = [
     "ActionFormAttachment",
@@ -111,5 +110,4 @@ __all__ = [
     "StreamResponse_Text",
     "SubmitActionFormRequest",
     "UpdateMetadataRequest",
-    "VoiceProtocol",
 ]

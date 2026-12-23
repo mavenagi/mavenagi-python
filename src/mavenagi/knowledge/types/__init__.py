@@ -38,6 +38,8 @@ from .knowledge_document_search_request import KnowledgeDocumentSearchRequest
 from .knowledge_document_search_response import KnowledgeDocumentSearchResponse
 from .knowledge_document_status import KnowledgeDocumentStatus
 from .knowledge_documents_response import KnowledgeDocumentsResponse
+from .relevant_knowledge_documents_request import RelevantKnowledgeDocumentsRequest
+from .relevant_knowledge_documents_response import RelevantKnowledgeDocumentsResponse
 
 __all__ = [
     "BaseKnowledgeDocument",
@@ -76,4 +78,6 @@ __all__ = [
     "KnowledgeDocumentSearchResponse",
     "KnowledgeDocumentStatus",
     "KnowledgeDocumentsResponse",
+    "RelevantKnowledgeDocumentsRequest",
+    "RelevantKnowledgeDocumentsResponse",
 ]

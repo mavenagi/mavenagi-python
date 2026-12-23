@@ -27,6 +27,7 @@ from ..commons.types.initialize_conversation_response import InitializeConversat
 from ..commons.types.response_config import ResponseConfig
 from ..commons.types.simulation_context import SimulationContext
 from ..commons.types.text_format import TextFormat
+from ..commons.types.voice_protocol import VoiceProtocol
 from ..core.api_error import ApiError
 from ..core.client_wrapper import AsyncClientWrapper, SyncClientWrapper
 from ..core.http_response import AsyncHttpResponse, HttpResponse
@@ -46,7 +47,6 @@ from .types.conversations_response import ConversationsResponse
 from .types.deliver_message_request import DeliverMessageRequest
 from .types.deliver_message_response import DeliverMessageResponse
 from .types.stream_response import StreamResponse
-from .types.voice_protocol import VoiceProtocol
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -2306,6 +2306,9 @@ class RawConversationClient:
         identical for the whole traversal — changing the filter, size, or sort direction mid-way is
         rejected rather than silently restarting you at the beginning.
 
+        If the server changes how it matches special characters in your tags, it rejects the
+        cursor with HTTP 400. Restart the search without the cursor.
+
         `nextCursor` is the only reliable end-of-results signal. Do not stop early because a page
         came back with fewer conversations than you asked for: that happens legitimately, and more
         pages may still remain.
@@ -2677,7 +2680,8 @@ class RawConversationClient:
 
         Send `content` with `contentType: message` to deliver a message as written, or `contentType: ask`
         to have the agent take a `WELCOME` or `PROACTIVE` turn and deliver its reply. Either way the app
-        that owns the conversation receives the message through its `handleMessage` hook.
+        that owns the conversation receives the message through its `handleMessage` hook, except on a live
+        voice call that takes messages (see below).
 
         A closed conversation (`open` set to false) takes no new messages and returns a 400.
 
@@ -2686,10 +2690,22 @@ class RawConversationClient:
         conversation it went to.
 
         <Warning>
-        Currently, messages can only be successfully delivered to conversations with the `ASYNC` capability.
+        Currently, messages can only be successfully delivered to conversations with the `ASYNC` capability, or
+        queued for a live voice call as described below.
         Delivering to a user only reaches a conversation that already exists, unless `openConversation` is set
         and one of the apps in `appIds` opens a new one.
         </Warning>
+
+        <Note>
+        In development. On a live voice call connected with `connectVoice` that takes messages, an
+        `EXTERNAL_SYSTEM` message, a `HUMAN_AGENT` message or a `PROACTIVE` ask goes to the call and the response's
+        `status` is `QUEUED`. No `handleMessage` hook is called and no agent turn runs: the call's voice agent
+        learns an `EXTERNAL_SYSTEM` message, and passes a `HUMAN_AGENT` message on to the caller or acts on the ask
+        at its next natural moment. A delivery of the same `conversationMessageId` again is queued again only if
+        the call refused it or ended before it was taken. Otherwise a repeated message changes nothing: its `status`
+        is `QUEUED` until a call takes or fails it, and `DELIVERED` after a call took it. A repeated ask the call
+        took runs no agent turn.
+        </Note>
 
         <Warning>
         Retrying a delivery is not supported. Sending the same `conversationMessageId` again saves the message, or an
@@ -5045,6 +5061,9 @@ class AsyncRawConversationClient:
         identical for the whole traversal — changing the filter, size, or sort direction mid-way is
         rejected rather than silently restarting you at the beginning.
 
+        If the server changes how it matches special characters in your tags, it rejects the
+        cursor with HTTP 400. Restart the search without the cursor.
+
         `nextCursor` is the only reliable end-of-results signal. Do not stop early because a page
         came back with fewer conversations than you asked for: that happens legitimately, and more
         pages may still remain.
@@ -5417,7 +5436,8 @@ class AsyncRawConversationClient:
 
         Send `content` with `contentType: message` to deliver a message as written, or `contentType: ask`
         to have the agent take a `WELCOME` or `PROACTIVE` turn and deliver its reply. Either way the app
-        that owns the conversation receives the message through its `handleMessage` hook.
+        that owns the conversation receives the message through its `handleMessage` hook, except on a live
+        voice call that takes messages (see below).
 
         A closed conversation (`open` set to false) takes no new messages and returns a 400.
 
@@ -5426,10 +5446,22 @@ class AsyncRawConversationClient:
         conversation it went to.
 
         <Warning>
-        Currently, messages can only be successfully delivered to conversations with the `ASYNC` capability.
+        Currently, messages can only be successfully delivered to conversations with the `ASYNC` capability, or
+        queued for a live voice call as described below.
         Delivering to a user only reaches a conversation that already exists, unless `openConversation` is set
         and one of the apps in `appIds` opens a new one.
         </Warning>
+
+        <Note>
+        In development. On a live voice call connected with `connectVoice` that takes messages, an
+        `EXTERNAL_SYSTEM` message, a `HUMAN_AGENT` message or a `PROACTIVE` ask goes to the call and the response's
+        `status` is `QUEUED`. No `handleMessage` hook is called and no agent turn runs: the call's voice agent
+        learns an `EXTERNAL_SYSTEM` message, and passes a `HUMAN_AGENT` message on to the caller or acts on the ask
+        at its next natural moment. A delivery of the same `conversationMessageId` again is queued again only if
+        the call refused it or ended before it was taken. Otherwise a repeated message changes nothing: its `status`
+        is `QUEUED` until a call takes or fails it, and `DELIVERED` after a call took it. A repeated ask the call
+        took runs no agent turn.
+        </Note>
 
         <Warning>
         Retrying a delivery is not supported. Sending the same `conversationMessageId` again saves the message, or an

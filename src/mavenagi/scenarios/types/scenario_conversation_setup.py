@@ -24,8 +24,11 @@ class ScenarioConversationSetup(ConversationSetupFields, SimulationSetupFields):
     """
     Whether the suite's scenarios run as voice or text conversations. `TEXT` when not set.
     
-    In a suite with `appId` `magi`, `VOICE` makes the simulated user call the agent with
-    `connectVoice` and speak each message. With `TEXT`, the user types each message.
+    In a suite with `appId` `magi`, a `VOICE` scenario is one call: the simulated user calls
+    the agent, hears its greeting, and then speaks or presses keypad keys. An outside system
+    can send the call a message, as `deliverMessage` does. The user can't type or have the
+    agent speak first, and the agent asks for a form's values out loud. The conversation ends
+    when the call does. In a `TEXT` scenario, the user types.
     
     A scenario with its own `conversationSetup` uses that setup's `conversationMode`, not
     the suite's.

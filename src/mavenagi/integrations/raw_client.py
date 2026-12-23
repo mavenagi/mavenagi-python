@@ -50,7 +50,6 @@ class RawIntegrationsClient:
         links: typing.Optional[typing.Sequence[Link]] = OMIT,
         categories: typing.Optional[typing.Sequence[AppCategory]] = OMIT,
         capabilities: typing.Optional[typing.Sequence[AppCapability]] = OMIT,
-        preinstalled: typing.Optional[bool] = OMIT,
         whitelisted_organizations: typing.Optional[typing.Sequence[str]] = OMIT,
         requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -92,8 +91,6 @@ class RawIntegrationsClient:
 
         capabilities : typing.Optional[typing.Sequence[AppCapability]]
 
-        preinstalled : typing.Optional[bool]
-
         whitelisted_organizations : typing.Optional[typing.Sequence[str]]
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
@@ -129,7 +126,6 @@ class RawIntegrationsClient:
                 ),
                 "categories": categories,
                 "capabilities": capabilities,
-                "preinstalled": preinstalled,
                 "whitelistedOrganizations": whitelisted_organizations,
                 "requestedPermissions": requested_permissions,
             },
@@ -223,7 +219,6 @@ class AsyncRawIntegrationsClient:
         links: typing.Optional[typing.Sequence[Link]] = OMIT,
         categories: typing.Optional[typing.Sequence[AppCategory]] = OMIT,
         capabilities: typing.Optional[typing.Sequence[AppCapability]] = OMIT,
-        preinstalled: typing.Optional[bool] = OMIT,
         whitelisted_organizations: typing.Optional[typing.Sequence[str]] = OMIT,
         requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -265,8 +260,6 @@ class AsyncRawIntegrationsClient:
 
         capabilities : typing.Optional[typing.Sequence[AppCapability]]
 
-        preinstalled : typing.Optional[bool]
-
         whitelisted_organizations : typing.Optional[typing.Sequence[str]]
 
         requested_permissions : typing.Optional[typing.Sequence[str]]
@@ -302,7 +295,6 @@ class AsyncRawIntegrationsClient:
                 ),
                 "categories": categories,
                 "capabilities": capabilities,
-                "preinstalled": preinstalled,
                 "whitelistedOrganizations": whitelisted_organizations,
                 "requestedPermissions": requested_permissions,
             },

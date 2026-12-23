@@ -43,6 +43,8 @@ class SimulationContext(SimulationSetupFields):
         typing.Optional[typing.List[EntityId]], FieldMetadata(alias="availableKnowledgeBases")
     ] = pydantic.Field(default=None)
     """
+    Deprecated. Superseded by charters, which determine when knowledge bases and actions apply. Has no effect while charters are evaluated.
+    
     If provided, knowledge search will be restricted to the provided list of knowledge bases. Otherwise, all active knowledge bases will be used. An empty list means no knowledge bases will be used.
     """
 

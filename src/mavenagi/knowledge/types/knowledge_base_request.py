@@ -9,6 +9,7 @@ import typing_extensions
 from ...commons.types.entity_id_base import EntityIdBase
 from ...core.pydantic_utilities import IS_PYDANTIC_V2
 from ...core.serialization import FieldMetadata
+from .knowledge_base_function_bindings import KnowledgeBaseFunctionBindings
 from .knowledge_base_properties import KnowledgeBaseProperties
 
 
@@ -42,6 +43,20 @@ class KnowledgeBaseRequest(KnowledgeBaseProperties):
     
     Keys are strings with a maximum length of 64 characters. Values are strings with a maximum
     length of 512 characters.
+    """
+
+    function_bindings: typing_extensions.Annotated[
+        typing.Optional[KnowledgeBaseFunctionBindings], FieldMetadata(alias="functionBindings")
+    ] = pydantic.Field(default=None)
+    """
+    The Function versions that sync this knowledge base. Leave this out, or send null, to
+    keep the bindings that the knowledge base has. To unbind it, call `patchKnowledgeBase`
+    with a null value.
+    Saving never starts a sync. Call `refreshKnowledgeBase` to start one. A new knowledge
+    base starts with a pending placeholder version, and `refreshKnowledgeBase` returns a 409
+    while that version is pending. Call `cancelKnowledgeBaseVersion` before the first
+    refresh. A knowledge base that is not of type `API` rejects bindings with a 400. A legacy knowledge base also
+    rejects them.
     """
 
     if IS_PYDANTIC_V2:

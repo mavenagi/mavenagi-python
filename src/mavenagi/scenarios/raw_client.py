@@ -312,10 +312,10 @@ class RawScenariosClient:
             `appId` `magi`, a simulated user reads it and writes each user message. The
             simulated user sees only `behavior` and the conversation, not `expectedOutcome`
             or the actions the agent ran. It sends at most 10 messages, and it stops when
-            its goal is met or the agent can't help further. It fills in and submits forms
-            the agent shows, unless `behavior` says not to, but it can't sign in. Write who
-            the user is, what they want, and how they react, such as "Ask for a $500 refund
-            on order 1234, and push back once if refused."
+            its goal is met or the agent can't help further. In a typed conversation, it fills
+            in and submits forms the agent shows, unless `behavior` says not to, but it can't
+            sign in. Write who the user is, what they want, and how they react, such as "Ask
+            for a $500 refund on order 1234, and push back once if refused."
 
         expected_outcome : typing.Optional[str]
             What the conversation should achieve, which the scenario's result is judged
@@ -2454,10 +2454,10 @@ class AsyncRawScenariosClient:
             `appId` `magi`, a simulated user reads it and writes each user message. The
             simulated user sees only `behavior` and the conversation, not `expectedOutcome`
             or the actions the agent ran. It sends at most 10 messages, and it stops when
-            its goal is met or the agent can't help further. It fills in and submits forms
-            the agent shows, unless `behavior` says not to, but it can't sign in. Write who
-            the user is, what they want, and how they react, such as "Ask for a $500 refund
-            on order 1234, and push back once if refused."
+            its goal is met or the agent can't help further. In a typed conversation, it fills
+            in and submits forms the agent shows, unless `behavior` says not to, but it can't
+            sign in. Write who the user is, what they want, and how they react, such as "Ask
+            for a $500 refund on order 1234, and push back once if refused."
 
         expected_outcome : typing.Optional[str]
             What the conversation should achieve, which the scenario's result is judged

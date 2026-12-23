@@ -9,6 +9,7 @@ from .client_mark import ClientMark
 from .config import Config
 from .conversation_ready import ConversationReady
 from .error import Error
+from .handoff import Handoff
 from .mark import Mark
 from .server_event_base import ServerEventBase
 from .transcript import Transcript
@@ -25,6 +26,7 @@ __all__ = [
     "Config",
     "ConversationReady",
     "Error",
+    "Handoff",
     "Mark",
     "ServerEventBase",
     "Transcript",

@@ -7,6 +7,7 @@ import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
 from .voice_call_recording import VoiceCallRecording
+from .voice_end_call import VoiceEndCall
 from .voice_speed import VoiceSpeed
 from .voice_style import VoiceStyle
 from .voice_thinking_audio import VoiceThinkingAudio
@@ -48,6 +49,17 @@ class VoiceSettings(UniversalBaseModel):
     What the caller hears while the agent looks something up during a call. Absent means `OFF`.
     
     In development: only some voice calls play it, and Maven can turn it off for every agent.
+    """
+
+    end_call: typing_extensions.Annotated[typing.Optional[VoiceEndCall], FieldMetadata(alias="endCall")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Whether the agent can end a call itself after its goodbye. Absent means `ON`.
+    
+    With `ON`, the agent ends the call when the caller asks to hang up, says goodbye, or needs nothing else. With `OFF`, it never ends a call itself: an action of the agent's own can still end it, and otherwise the call ends when the caller hangs up or stays silent. Use `OFF` when the agent has its own action that ends calls by other rules.
+    
+    In development: only calls that `connectVoice` starts apply this setting. Other calls ignore it.
     """
 
     if IS_PYDANTIC_V2:

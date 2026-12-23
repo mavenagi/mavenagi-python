@@ -485,6 +485,8 @@ class RawActionsClient:
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether the action is sent to the LLM as part of a conversation.
 
+            For agents using charters, `ALWAYS` and `WHEN_RELEVANT` do the same thing: the action is available when a matched charter references it. `NEVER` still makes it unavailable.
+
         segment_id : typing.Optional[EntityId]
             Deprecated. Superseded by charters, which determine when knowledge bases and actions apply. Has no effect for agents using charters.
 
@@ -1160,6 +1162,8 @@ class AsyncRawActionsClient:
 
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether the action is sent to the LLM as part of a conversation.
+
+            For agents using charters, `ALWAYS` and `WHEN_RELEVANT` do the same thing: the action is available when a matched charter references it. `NEVER` still makes it unavailable.
 
         segment_id : typing.Optional[EntityId]
             Deprecated. Superseded by charters, which determine when knowledge bases and actions apply. Has no effect for agents using charters.

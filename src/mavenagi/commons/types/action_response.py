@@ -92,6 +92,8 @@ class ActionResponse(ActionProperties, CapabilityBase):
     - `ALWAYS`: The action is always available for use in conversations, textual relevance is not considered.
     - `WHEN_RELEVANT`: The action is available only in conversations where the action is determined to be relevant to the user's question.
     - `NEVER`: The action is not available for use in conversations.
+    
+    For agents using charters, `ALWAYS` and `WHEN_RELEVANT` do the same thing: the action is available when a matched charter references it. `NEVER` still makes it unavailable.
     """
 
     segment_id: typing_extensions.Annotated[typing.Optional[EntityId], FieldMetadata(alias="segmentId")] = (

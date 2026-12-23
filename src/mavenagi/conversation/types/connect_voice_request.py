@@ -5,9 +5,9 @@ import typing
 import pydantic
 import typing_extensions
 from ...commons.types.entity_id_base import EntityIdBase
+from ...commons.types.voice_protocol import VoiceProtocol
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
-from .voice_protocol import VoiceProtocol
 
 
 class ConnectVoiceRequest(UniversalBaseModel):

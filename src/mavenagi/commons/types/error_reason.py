@@ -17,6 +17,8 @@ ErrorReason = typing.Union[
         "CHARTER_MODE_REQUIRED",
         "INTELLIGENT_FIELD_TYPE_CHANGED",
         "WORKING_SET_HAS_UNVERSIONED_EDITS",
+        "AGENT_ARCHIVED",
+        "ORGANIZATION_ARCHIVED",
         "INVALID_SETTINGS",
     ],
     typing.Any,

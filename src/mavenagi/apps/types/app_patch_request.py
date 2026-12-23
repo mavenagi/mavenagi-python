@@ -66,7 +66,10 @@ class AppPatchRequest(UniversalBaseModel):
         typing.Optional["SettingsSchema"], FieldMetadata(alias="settingsSchema")
     ] = pydantic.Field(default=None)
     """
-    The settings the app accepts, which the person installing it fills in.
+    The settings the app accepts, which the person installing it fills in. Give each value its own
+    typed entry, and use a `complexarray` for a list of items. Do not make a person paste JSON into
+    a `text` or `multiline` entry, and do not use the deprecated `jsonSchema` type. See
+    [Choose a field type](https://developers.mavenagi.com/docs/documentation/configuration-and-integration/installation-settings#choose-a-field-type).
     """
 
     requested_permissions: typing_extensions.Annotated[

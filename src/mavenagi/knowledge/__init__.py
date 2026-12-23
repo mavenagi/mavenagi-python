@@ -39,6 +39,8 @@ from .types import (
     KnowledgeDocumentSearchResponse,
     KnowledgeDocumentStatus,
     KnowledgeDocumentsResponse,
+    RelevantKnowledgeDocumentsRequest,
+    RelevantKnowledgeDocumentsResponse,
 )
 
 __all__ = [
@@ -78,4 +80,6 @@ __all__ = [
     "KnowledgeDocumentSearchResponse",
     "KnowledgeDocumentStatus",
     "KnowledgeDocumentsResponse",
+    "RelevantKnowledgeDocumentsRequest",
+    "RelevantKnowledgeDocumentsResponse",
 ]

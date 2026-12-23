@@ -89,6 +89,8 @@ class KnowledgeDocumentSearchResponse(BaseKnowledgeDocument):
     )
     """
     Whether the document is included in the agent's knowledge.
+    
+    For agents using charters, `ALWAYS` and `WHEN_RELEVANT` do the same thing: the document is searched when a matched charter references its knowledge base. `NEVER` still excludes it.
     """
 
     knowledge_base_llm_inclusion_status: typing_extensions.Annotated[
@@ -96,6 +98,8 @@ class KnowledgeDocumentSearchResponse(BaseKnowledgeDocument):
     ] = pydantic.Field()
     """
     Whether the knowledge base is included in the agent's knowledge.
+    
+    For agents using charters, the knowledge base is searched only when a matched charter references it. `NEVER` still excludes it.
     """
 
     created_at: typing_extensions.Annotated[dt.datetime, FieldMetadata(alias="createdAt")] = pydantic.Field()

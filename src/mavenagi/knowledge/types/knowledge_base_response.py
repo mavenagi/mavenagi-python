@@ -154,6 +154,8 @@ class KnowledgeBaseResponse(KnowledgeBaseProperties):
     )
     """
     Determines whether documents in the knowledge base are sent to the LLM as part of a conversation.
+    
+    For agents using charters, the knowledge base is searched only when a matched charter references it. `NEVER` still excludes it.
     """
 
     refresh_frequency: typing_extensions.Annotated[

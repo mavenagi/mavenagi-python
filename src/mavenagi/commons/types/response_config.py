@@ -38,6 +38,19 @@ class ResponseConfig(UniversalBaseModel):
     The desired response length. Defaults to ResponseLength.MEDIUM.
     """
 
+    preferred_language: typing_extensions.Annotated[typing.Optional[str], FieldMetadata(alias="preferredLanguage")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    The user's preferred language, in ISO 639-1 code format. The agent uses it before the
+    user says anything, such as in a welcome message or at the start of a voice call, and
+    keeps it until the user writes or speaks in another language. The language Maven detects
+    in the conversation is `analysis.primaryLanguage`.
+    
+    Omit it and the agent answers in the user's language. A voice call starts in the
+    organization's default language.
+    """
+
     context_filter: typing_extensions.Annotated[
         typing.Optional[KnowledgeContextFilter], FieldMetadata(alias="contextFilter")
     ] = pydantic.Field(default=None)

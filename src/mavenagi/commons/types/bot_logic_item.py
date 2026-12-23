@@ -16,10 +16,12 @@ from .bot_logic_action_reviewed_detail import BotLogicActionReviewedDetail
 from .bot_logic_charter_detail import BotLogicCharterDetail
 from .bot_logic_intelligent_field_detail import BotLogicIntelligentFieldDetail
 from .bot_logic_knowledge_detail import BotLogicKnowledgeDetail
+from .bot_logic_voice_confirmation_detail import BotLogicVoiceConfirmationDetail
 from .entity_id import EntityId
 from .entity_id_without_agent import EntityIdWithoutAgent
 from .mock_outcome import MockOutcome
 from .safety_check_report import SafetyCheckReport
+from .voice_protocol import VoiceProtocol
 
 
 class BotLogicItem_Knowledge(UniversalBaseModel):
@@ -176,6 +178,22 @@ class BotLogicItem_Steering(UniversalBaseModel):
             extra = pydantic.Extra.allow
 
 
+class BotLogicItem_Voice(UniversalBaseModel):
+    type: typing.Literal["voice"] = "voice"
+    protocol: VoiceProtocol
+    consulted: typing.Optional[bool] = None
+    confirmations: typing.List[BotLogicVoiceConfirmationDetail]
+
+    if IS_PYDANTIC_V2:
+        model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
+    else:
+
+        class Config:
+            frozen = True
+            smart_union = True
+            extra = pydantic.Extra.allow
+
+
 BotLogicItem = typing.Union[
     BotLogicItem_Knowledge,
     BotLogicItem_Actions,
@@ -186,4 +204,5 @@ BotLogicItem = typing.Union[
     BotLogicItem_IntelligentFields,
     BotLogicItem_Charters,
     BotLogicItem_Steering,
+    BotLogicItem_Voice,
 ]

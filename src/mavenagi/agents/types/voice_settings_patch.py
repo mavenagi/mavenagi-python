@@ -7,6 +7,7 @@ import typing_extensions
 from ...core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from ...core.serialization import FieldMetadata
 from .voice_call_recording import VoiceCallRecording
+from .voice_end_call import VoiceEndCall
 from .voice_speed import VoiceSpeed
 from .voice_style import VoiceStyle
 from .voice_thinking_audio import VoiceThinkingAudio
@@ -37,6 +38,13 @@ class VoiceSettingsPatch(UniversalBaseModel):
     ] = pydantic.Field(default=None)
     """
     What the caller hears while the agent looks something up. See `VoiceSettings.thinkingAudio`.
+    """
+
+    end_call: typing_extensions.Annotated[typing.Optional[VoiceEndCall], FieldMetadata(alias="endCall")] = (
+        pydantic.Field(default=None)
+    )
+    """
+    Whether the agent can end a call itself. See `VoiceSettings.endCall`.
     """
 
     if IS_PYDANTIC_V2:

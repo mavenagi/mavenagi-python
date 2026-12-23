@@ -50,7 +50,6 @@ class IntegrationsClient:
         links: typing.Optional[typing.Sequence[Link]] = OMIT,
         categories: typing.Optional[typing.Sequence[AppCategory]] = OMIT,
         capabilities: typing.Optional[typing.Sequence[AppCapability]] = OMIT,
-        preinstalled: typing.Optional[bool] = OMIT,
         whitelisted_organizations: typing.Optional[typing.Sequence[str]] = OMIT,
         requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -91,8 +90,6 @@ class IntegrationsClient:
         categories : typing.Optional[typing.Sequence[AppCategory]]
 
         capabilities : typing.Optional[typing.Sequence[AppCapability]]
-
-        preinstalled : typing.Optional[bool]
 
         whitelisted_organizations : typing.Optional[typing.Sequence[str]]
 
@@ -138,7 +135,6 @@ class IntegrationsClient:
             links=links,
             categories=categories,
             capabilities=capabilities,
-            preinstalled=preinstalled,
             whitelisted_organizations=whitelisted_organizations,
             requested_permissions=requested_permissions,
             request_options=request_options,
@@ -180,7 +176,6 @@ class AsyncIntegrationsClient:
         links: typing.Optional[typing.Sequence[Link]] = OMIT,
         categories: typing.Optional[typing.Sequence[AppCategory]] = OMIT,
         capabilities: typing.Optional[typing.Sequence[AppCapability]] = OMIT,
-        preinstalled: typing.Optional[bool] = OMIT,
         whitelisted_organizations: typing.Optional[typing.Sequence[str]] = OMIT,
         requested_permissions: typing.Optional[typing.Sequence[str]] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
@@ -221,8 +216,6 @@ class AsyncIntegrationsClient:
         categories : typing.Optional[typing.Sequence[AppCategory]]
 
         capabilities : typing.Optional[typing.Sequence[AppCapability]]
-
-        preinstalled : typing.Optional[bool]
 
         whitelisted_organizations : typing.Optional[typing.Sequence[str]]
 
@@ -276,7 +269,6 @@ class AsyncIntegrationsClient:
             links=links,
             categories=categories,
             capabilities=capabilities,
-            preinstalled=preinstalled,
             whitelisted_organizations=whitelisted_organizations,
             requested_permissions=requested_permissions,
             request_options=request_options,

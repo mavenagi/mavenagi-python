@@ -40,6 +40,7 @@ from .types.knowledge_document_filter import KnowledgeDocumentFilter
 from .types.knowledge_document_metadata_value import KnowledgeDocumentMetadataValue
 from .types.knowledge_document_response import KnowledgeDocumentResponse
 from .types.knowledge_documents_response import KnowledgeDocumentsResponse
+from .types.relevant_knowledge_documents_response import RelevantKnowledgeDocumentsResponse
 
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -181,6 +182,7 @@ class RawKnowledgeClient:
         knowledge_base_id: EntityIdBase,
         name: str,
         metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        function_bindings: typing.Optional[KnowledgeBaseFunctionBindings] = OMIT,
         precondition: typing.Optional[Precondition] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[KnowledgeBaseResponse]:
@@ -212,6 +214,16 @@ class RawKnowledgeClient:
             Keys are strings with a maximum length of 64 characters. Values are strings with a maximum
             length of 512 characters.
 
+        function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
+            The Function versions that sync this knowledge base. Leave this out, or send null, to
+            keep the bindings that the knowledge base has. To unbind it, call `patchKnowledgeBase`
+            with a null value.
+            Saving never starts a sync. Call `refreshKnowledgeBase` to start one. A new knowledge
+            base starts with a pending placeholder version, and `refreshKnowledgeBase` returns a 409
+            while that version is pending. Call `cancelKnowledgeBaseVersion` before the first
+            refresh. A knowledge base that is not of type `API` rejects bindings with a 400. A legacy knowledge base also
+            rejects them.
+
         precondition : typing.Optional[Precondition]
             Deprecated. Superseded by charters, which determine when knowledge bases and actions apply. Has no effect for agents using charters.
 
@@ -232,6 +244,9 @@ class RawKnowledgeClient:
                     object_=knowledge_base_id, annotation=EntityIdBase, direction="write"
                 ),
                 "metadata": metadata,
+                "functionBindings": convert_and_respect_annotation_metadata(
+                    object_=function_bindings, annotation=KnowledgeBaseFunctionBindings, direction="write"
+                ),
                 "name": name,
                 "precondition": convert_and_respect_annotation_metadata(
                     object_=precondition, annotation=Precondition, direction="write"
@@ -766,6 +781,8 @@ class RawKnowledgeClient:
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether documents in the knowledge base are sent to the LLM as part of a conversation. Note that at this time knowledge bases can not be set to `ALWAYS`.
 
+            For agents using charters, the knowledge base is searched only when a matched charter references it. `NEVER` still excludes it.
+
         precondition : typing.Optional[Precondition]
             Deprecated. Superseded by charters, which determine when knowledge bases and actions apply. Has no effect for agents using charters.
 
@@ -790,8 +807,7 @@ class RawKnowledgeClient:
 
         function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
             The Function versions that sync this knowledge base. A null value unbinds it, so the
-            app's own handler syncs it again. Only this request sets them: `createOrUpdateKnowledgeBase`
-            does not take them. Then call `refreshKnowledgeBase` to start a sync. See
+            app's own handler syncs it again. Then call `refreshKnowledgeBase` to start a sync. See
             [Syncing a knowledge base](/docs/api-reference/api-reference/apps/functions#syncing-a-knowledge-base).
 
         request_options : typing.Optional[RequestOptions]
@@ -1504,6 +1520,139 @@ class RawKnowledgeClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    def find_relevant_knowledge_documents(
+        self,
+        *,
+        query: str,
+        knowledge_base_ids: typing.Optional[typing.Sequence[EntityIdWithoutAgent]] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> HttpResponse[RelevantKnowledgeDocumentsResponse]:
+        """
+        Find the knowledge documents most relevant to a query, such as a user's question.
+
+        This runs the similarity search the agent uses to find knowledge when it answers a
+        question. The query is compared by meaning with each passage of the agent's documents, so a
+        question in a user's own words finds the document that answers it, even when they share few
+        words. Each document is ranked by its best-matching passage, best match first. Use
+        `searchKnowledgeDocuments` to list or filter documents by their fields instead.
+
+        The search covers the active knowledge bases that have finished processing, or only the
+        ones named in `knowledgeBaseIds`. It leaves out documents excluded from the agent's
+        knowledge, documents narrowed to `relevantEntities`, and documents whose passages are
+        near-duplicates of a better match, as the agent does when it answers.
+
+        The search has no conversation, so it does not choose knowledge bases by conversation tags,
+        segments or charters, as an answer can. It searches knowledge bases that have tags too,
+        which an answer for a conversation with no tags leaves out. Pinned documents are ranked
+        with the others and must match the query to be returned, while an answer always includes
+        them. The results can therefore differ from the documents an answer uses.
+
+        <Note>**Required permission:** `read:documents`</Note>
+
+        Parameters
+        ----------
+        query : str
+            The text to find relevant documents for, such as a user's question.
+
+        knowledge_base_ids : typing.Optional[typing.Sequence[EntityIdWithoutAgent]]
+            The knowledge bases to search, at most 50. Omit to search every active knowledge base of
+            the agent. A knowledge base that is inactive, still processing or not found is not
+            searched.
+
+        limit : typing.Optional[int]
+            The most documents to return. Defaults to 10.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        HttpResponse[RelevantKnowledgeDocumentsResponse]
+        """
+        _response = self._client_wrapper.httpx_client.request(
+            "v1/knowledge/documents/relevant",
+            method="POST",
+            json={
+                "query": query,
+                "knowledgeBaseIds": convert_and_respect_annotation_metadata(
+                    object_=knowledge_base_ids, annotation=typing.Sequence[EntityIdWithoutAgent], direction="write"
+                ),
+                "limit": limit,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    RelevantKnowledgeDocumentsResponse,
+                    parse_obj_as(
+                        type_=RelevantKnowledgeDocumentsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return HttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     def create_knowledge_document(
         self,
         knowledge_base_reference_id: str,
@@ -1980,6 +2129,8 @@ class RawKnowledgeClient:
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether this document is sent to the LLM as part of a conversation.
 
+            For agents using charters, `ALWAYS` and `WHEN_RELEVANT` do the same thing: the document is searched when a matched charter references its knowledge base. `NEVER` still excludes it.
+
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
 
@@ -2207,6 +2358,7 @@ class AsyncRawKnowledgeClient:
         knowledge_base_id: EntityIdBase,
         name: str,
         metadata: typing.Optional[typing.Dict[str, str]] = OMIT,
+        function_bindings: typing.Optional[KnowledgeBaseFunctionBindings] = OMIT,
         precondition: typing.Optional[Precondition] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[KnowledgeBaseResponse]:
@@ -2238,6 +2390,16 @@ class AsyncRawKnowledgeClient:
             Keys are strings with a maximum length of 64 characters. Values are strings with a maximum
             length of 512 characters.
 
+        function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
+            The Function versions that sync this knowledge base. Leave this out, or send null, to
+            keep the bindings that the knowledge base has. To unbind it, call `patchKnowledgeBase`
+            with a null value.
+            Saving never starts a sync. Call `refreshKnowledgeBase` to start one. A new knowledge
+            base starts with a pending placeholder version, and `refreshKnowledgeBase` returns a 409
+            while that version is pending. Call `cancelKnowledgeBaseVersion` before the first
+            refresh. A knowledge base that is not of type `API` rejects bindings with a 400. A legacy knowledge base also
+            rejects them.
+
         precondition : typing.Optional[Precondition]
             Deprecated. Superseded by charters, which determine when knowledge bases and actions apply. Has no effect for agents using charters.
 
@@ -2258,6 +2420,9 @@ class AsyncRawKnowledgeClient:
                     object_=knowledge_base_id, annotation=EntityIdBase, direction="write"
                 ),
                 "metadata": metadata,
+                "functionBindings": convert_and_respect_annotation_metadata(
+                    object_=function_bindings, annotation=KnowledgeBaseFunctionBindings, direction="write"
+                ),
                 "name": name,
                 "precondition": convert_and_respect_annotation_metadata(
                     object_=precondition, annotation=Precondition, direction="write"
@@ -2792,6 +2957,8 @@ class AsyncRawKnowledgeClient:
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether documents in the knowledge base are sent to the LLM as part of a conversation. Note that at this time knowledge bases can not be set to `ALWAYS`.
 
+            For agents using charters, the knowledge base is searched only when a matched charter references it. `NEVER` still excludes it.
+
         precondition : typing.Optional[Precondition]
             Deprecated. Superseded by charters, which determine when knowledge bases and actions apply. Has no effect for agents using charters.
 
@@ -2816,8 +2983,7 @@ class AsyncRawKnowledgeClient:
 
         function_bindings : typing.Optional[KnowledgeBaseFunctionBindings]
             The Function versions that sync this knowledge base. A null value unbinds it, so the
-            app's own handler syncs it again. Only this request sets them: `createOrUpdateKnowledgeBase`
-            does not take them. Then call `refreshKnowledgeBase` to start a sync. See
+            app's own handler syncs it again. Then call `refreshKnowledgeBase` to start a sync. See
             [Syncing a knowledge base](/docs/api-reference/api-reference/apps/functions#syncing-a-knowledge-base).
 
         request_options : typing.Optional[RequestOptions]
@@ -3530,6 +3696,139 @@ class AsyncRawKnowledgeClient:
             raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
         raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
 
+    async def find_relevant_knowledge_documents(
+        self,
+        *,
+        query: str,
+        knowledge_base_ids: typing.Optional[typing.Sequence[EntityIdWithoutAgent]] = OMIT,
+        limit: typing.Optional[int] = OMIT,
+        request_options: typing.Optional[RequestOptions] = None,
+    ) -> AsyncHttpResponse[RelevantKnowledgeDocumentsResponse]:
+        """
+        Find the knowledge documents most relevant to a query, such as a user's question.
+
+        This runs the similarity search the agent uses to find knowledge when it answers a
+        question. The query is compared by meaning with each passage of the agent's documents, so a
+        question in a user's own words finds the document that answers it, even when they share few
+        words. Each document is ranked by its best-matching passage, best match first. Use
+        `searchKnowledgeDocuments` to list or filter documents by their fields instead.
+
+        The search covers the active knowledge bases that have finished processing, or only the
+        ones named in `knowledgeBaseIds`. It leaves out documents excluded from the agent's
+        knowledge, documents narrowed to `relevantEntities`, and documents whose passages are
+        near-duplicates of a better match, as the agent does when it answers.
+
+        The search has no conversation, so it does not choose knowledge bases by conversation tags,
+        segments or charters, as an answer can. It searches knowledge bases that have tags too,
+        which an answer for a conversation with no tags leaves out. Pinned documents are ranked
+        with the others and must match the query to be returned, while an answer always includes
+        them. The results can therefore differ from the documents an answer uses.
+
+        <Note>**Required permission:** `read:documents`</Note>
+
+        Parameters
+        ----------
+        query : str
+            The text to find relevant documents for, such as a user's question.
+
+        knowledge_base_ids : typing.Optional[typing.Sequence[EntityIdWithoutAgent]]
+            The knowledge bases to search, at most 50. Omit to search every active knowledge base of
+            the agent. A knowledge base that is inactive, still processing or not found is not
+            searched.
+
+        limit : typing.Optional[int]
+            The most documents to return. Defaults to 10.
+
+        request_options : typing.Optional[RequestOptions]
+            Request-specific configuration.
+
+        Returns
+        -------
+        AsyncHttpResponse[RelevantKnowledgeDocumentsResponse]
+        """
+        _response = await self._client_wrapper.httpx_client.request(
+            "v1/knowledge/documents/relevant",
+            method="POST",
+            json={
+                "query": query,
+                "knowledgeBaseIds": convert_and_respect_annotation_metadata(
+                    object_=knowledge_base_ids, annotation=typing.Sequence[EntityIdWithoutAgent], direction="write"
+                ),
+                "limit": limit,
+            },
+            request_options=request_options,
+            omit=OMIT,
+        )
+        try:
+            if 200 <= _response.status_code < 300:
+                _data = typing.cast(
+                    RelevantKnowledgeDocumentsResponse,
+                    parse_obj_as(
+                        type_=RelevantKnowledgeDocumentsResponse,  # type: ignore
+                        object_=_response.json(),
+                    ),
+                )
+                return AsyncHttpResponse(response=_response, data=_data)
+            if _response.status_code == 404:
+                raise NotFoundError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 400:
+                raise BadRequestError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 413:
+                raise PayloadTooLargeError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 429:
+                raise TooManyRequestsError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            if _response.status_code == 500:
+                raise ServerError(
+                    headers=dict(_response.headers),
+                    body=typing.cast(
+                        ErrorMessage,
+                        parse_obj_as(
+                            type_=ErrorMessage,  # type: ignore
+                            object_=_response.json(),
+                        ),
+                    ),
+                )
+            _response_json = _response.json()
+        except JSONDecodeError:
+            raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response.text)
+        raise ApiError(status_code=_response.status_code, headers=dict(_response.headers), body=_response_json)
+
     async def create_knowledge_document(
         self,
         knowledge_base_reference_id: str,
@@ -4005,6 +4304,8 @@ class AsyncRawKnowledgeClient:
 
         llm_inclusion_status : typing.Optional[LlmInclusionStatus]
             Determines whether this document is sent to the LLM as part of a conversation.
+
+            For agents using charters, `ALWAYS` and `WHEN_RELEVANT` do the same thing: the document is searched when a matched charter references its knowledge base. `NEVER` still excludes it.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.

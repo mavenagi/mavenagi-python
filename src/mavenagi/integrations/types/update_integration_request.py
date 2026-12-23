@@ -38,7 +38,6 @@ class UpdateIntegrationRequest(UniversalBaseModel):
     links: typing.Optional[typing.List[Link]] = None
     categories: typing.Optional[typing.List[AppCategory]] = None
     capabilities: typing.Optional[typing.List[AppCapability]] = None
-    preinstalled: typing.Optional[bool] = None
     whitelisted_organizations: typing_extensions.Annotated[
         typing.Optional[typing.List[str]], FieldMetadata(alias="whitelistedOrganizations")
     ] = None

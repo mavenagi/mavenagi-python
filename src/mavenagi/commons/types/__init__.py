@@ -64,6 +64,7 @@ from .bot_logic_item import (
     BotLogicItem_Segments,
     BotLogicItem_Steering,
     BotLogicItem_User,
+    BotLogicItem_Voice,
 )
 from .bot_logic_knowledge_detail import BotLogicKnowledgeDetail
 from .bot_logic_knowledge_item import BotLogicKnowledgeItem
@@ -71,6 +72,8 @@ from .bot_logic_safety_item import BotLogicSafetyItem
 from .bot_logic_segments_item import BotLogicSegmentsItem
 from .bot_logic_steering_item import BotLogicSteeringItem
 from .bot_logic_user_item import BotLogicUserItem
+from .bot_logic_voice_confirmation_detail import BotLogicVoiceConfirmationDetail
+from .bot_logic_voice_item import BotLogicVoiceItem
 from .bot_message import BotMessage
 from .bot_message_status_reason import BotMessageStatusReason
 from .bot_message_warning import BotMessageWarning, BotMessageWarning_AttachmentNotSentToModel
@@ -90,6 +93,7 @@ from .browser_info import BrowserInfo
 from .browser_type import BrowserType
 from .capability import Capability
 from .capability_base import CapabilityBase
+from .capability_execution_context import CapabilityExecutionContext
 from .capability_status import CapabilityStatus
 from .capability_type import CapabilityType
 from .change_author import ChangeAuthor
@@ -408,6 +412,8 @@ from .users_conversation_audience import UsersConversationAudience
 from .users_conversation_audience_response import UsersConversationAudienceResponse
 from .validated_settings_schema_entry_base import ValidatedSettingsSchemaEntryBase
 from .visibility_type import VisibilityType
+from .voice_confirmation_outcome import VoiceConfirmationOutcome
+from .voice_protocol import VoiceProtocol
 from .week_time import WeekTime
 from .weekdays_day_selector import WeekdaysDaySelector
 from .weekly_time_window import WeeklyTimeWindow
@@ -473,12 +479,15 @@ __all__ = [
     "BotLogicItem_Segments",
     "BotLogicItem_Steering",
     "BotLogicItem_User",
+    "BotLogicItem_Voice",
     "BotLogicKnowledgeDetail",
     "BotLogicKnowledgeItem",
     "BotLogicSafetyItem",
     "BotLogicSegmentsItem",
     "BotLogicSteeringItem",
     "BotLogicUserItem",
+    "BotLogicVoiceConfirmationDetail",
+    "BotLogicVoiceItem",
     "BotMessage",
     "BotMessageStatusReason",
     "BotMessageWarning",
@@ -497,6 +506,7 @@ __all__ = [
     "BrowserType",
     "Capability",
     "CapabilityBase",
+    "CapabilityExecutionContext",
     "CapabilityStatus",
     "CapabilityType",
     "ChangeAuthor",
@@ -812,6 +822,8 @@ __all__ = [
     "UsersConversationAudienceResponse",
     "ValidatedSettingsSchemaEntryBase",
     "VisibilityType",
+    "VoiceConfirmationOutcome",
+    "VoiceProtocol",
     "WeekTime",
     "WeekdaysDaySelector",
     "WeeklyTimeWindow",

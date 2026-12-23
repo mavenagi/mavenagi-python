@@ -10,9 +10,15 @@ from .settings_schema_entry_base import SettingsSchemaEntryBase
 
 
 class JsonSchemaSettingsSchemaEntry(SettingsSchemaEntryBase):
+    """
+    Deprecated: the person installing the app must write JSON by hand. Use a typed entry for each value,
+    and `complexarray` for a list of items. Apps that already have this entry keep working.
+    """
+
     json_schema: typing_extensions.Annotated[str, FieldMetadata(alias="jsonSchema")] = pydantic.Field()
     """
-    JSON Schema (as a JSON string) describing the expected shape of this setting's value.
+    Use typed entries instead of the `jsonSchema` type. A JSON Schema, as a JSON string, for the
+    shape of this setting's value.
     """
 
     default_value: typing_extensions.Annotated[

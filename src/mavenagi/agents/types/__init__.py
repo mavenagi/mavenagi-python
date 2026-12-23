@@ -17,6 +17,7 @@ from .create_agent_request import CreateAgentRequest
 from .versioned_agent_settings import VersionedAgentSettings
 from .versioned_entity_type_or_setting import VersionedEntityTypeOrSetting
 from .voice_call_recording import VoiceCallRecording
+from .voice_end_call import VoiceEndCall
 from .voice_settings import VoiceSettings
 from .voice_settings_patch import VoiceSettingsPatch
 from .voice_speed import VoiceSpeed
@@ -39,6 +40,7 @@ __all__ = [
     "VersionedAgentSettings",
     "VersionedEntityTypeOrSetting",
     "VoiceCallRecording",
+    "VoiceEndCall",
     "VoiceSettings",
     "VoiceSettingsPatch",
     "VoiceSpeed",
